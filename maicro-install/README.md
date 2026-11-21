@@ -4,7 +4,11 @@ mAIcro:G2A - Gateway to APPS. Use rapid prototyping to explore your idea, manage
 
 ## Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop) must be installed and running
+- Docker — installed automatically by the install script if missing:
+  - **Linux / WSL**: Docker Engine via [get.docker.com](https://get.docker.com)
+  - **macOS**: [Docker Desktop](https://www.docker.com/products/docker-desktop) via Homebrew (requires [Homebrew](https://brew.sh))
+  - **Windows**: [Docker Desktop](https://www.docker.com/products/docker-desktop) via winget
+- If automatic installation isn't possible, install [Docker Desktop](https://www.docker.com/products/docker-desktop) manually and re-run the script
 
 ## Quick Start
 

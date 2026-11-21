@@ -36,41 +36,98 @@ echo ""
 # Parse arguments
 DATA_DIR="${1:-$DEFAULT_DATA_DIR}"
 APP_DATA_DIR=""
+OS_NAME=$(uname -s)
 
-# Check Docker is installed
+# Wait for the Docker daemon to become available (up to ~3 minutes)
+wait_for_docker() {
+    for _ in $(seq 1 90); do
+        if docker info > /dev/null 2>&1; then
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+# Install Docker if not present
 if ! command -v docker > /dev/null 2>&1; then
-    printf "${RED}ERROR: Docker is not installed.${NC}\n"
+    printf "${YELLOW}Docker is not installed. Installing it now...${NC}\n"
     echo ""
-    echo "Install Docker:"
-    echo "  Linux:       https://docs.docker.com/engine/install/"
-    echo "  macOS/Win:   https://www.docker.com/products/docker-desktop"
-    echo ""
-    exit 1
+
+    if [ "$OS_NAME" = "Darwin" ]; then
+        # macOS: install Docker Desktop via Homebrew
+        if command -v brew > /dev/null 2>&1; then
+            printf "${YELLOW}Installing Docker Desktop via Homebrew...${NC}\n"
+            if ! brew install --cask docker; then
+                printf "${RED}ERROR: Failed to install Docker Desktop via Homebrew.${NC}\n"
+                echo ""
+                echo "Install Docker Desktop manually from:"
+                echo "  https://www.docker.com/products/docker-desktop"
+                echo ""
+                exit 1
+            fi
+        else
+            printf "${RED}ERROR: Docker is not installed and Homebrew is not available to install it.${NC}\n"
+            echo ""
+            echo "Either install Homebrew first (https://brew.sh) and re-run this script,"
+            echo "or install Docker Desktop manually from:"
+            echo "  https://www.docker.com/products/docker-desktop"
+            echo ""
+            exit 1
+        fi
+    else
+        # Linux / WSL: use Docker's official convenience script
+        printf "${YELLOW}Installing Docker Engine (you may be asked for your password)...${NC}\n"
+        if ! curl -fsSL https://get.docker.com | sh; then
+            printf "${RED}ERROR: Automatic Docker installation failed.${NC}\n"
+            echo ""
+            echo "Install Docker manually, then re-run this script:"
+            echo "  Linux:  https://docs.docker.com/engine/install/"
+            echo "  WSL:    https://www.docker.com/products/docker-desktop"
+            echo ""
+            exit 1
+        fi
+        printf "${GREEN}OK: Docker installed${NC}\n"
+    fi
 fi
 
 # Check Docker is running
 if ! docker info > /dev/null 2>&1; then
-    echo ""
-    printf "${YELLOW}  Docker needs a little setup before we can continue.${NC}\n"
-    printf "${YELLOW}  You may be asked for your password.${NC}\n"
-    echo ""
-
-    # Start Docker service if possible
-    if command -v systemctl > /dev/null 2>&1; then
-        printf "  Starting Docker service...\n"
-        sudo systemctl start docker 2>/dev/null || true
-        sleep 1
-    fi
-
-    # Add user to docker group and apply immediately
-    if ! docker info > /dev/null 2>&1; then
-        printf "  Setting up Docker permissions for your user...\n"
-        sudo usermod -aG docker "$USER"
-        # Apply group change immediately via sg and re-run this script
-        printf "${GREEN}  OK: Re-running setup with new permissions...${NC}\n"
+    if [ "$OS_NAME" = "Darwin" ]; then
+        printf "${YELLOW}Starting Docker Desktop...${NC}\n"
+        open -a Docker 2>/dev/null || open -a "Docker Desktop" 2>/dev/null || true
+        if ! wait_for_docker; then
+            printf "${RED}ERROR: Docker Desktop did not start.${NC}\n"
+            echo "Start Docker Desktop manually, then re-run this script."
+            exit 1
+        fi
+    else
         echo ""
-        sg docker -c "sh $0 $*"
-        exit $?
+        printf "${YELLOW}  Docker needs a little setup before we can continue.${NC}\n"
+        printf "${YELLOW}  You may be asked for your password.${NC}\n"
+        echo ""
+
+        # Start Docker service if possible
+        if command -v systemctl > /dev/null 2>&1; then
+            printf "  Starting Docker service...\n"
+            sudo systemctl enable --now docker 2>/dev/null || sudo systemctl start docker 2>/dev/null || true
+            sleep 1
+        elif command -v service > /dev/null 2>&1; then
+            printf "  Starting Docker service...\n"
+            sudo service docker start 2>/dev/null || true
+            sleep 1
+        fi
+
+        # Add user to docker group and apply immediately
+        if ! docker info > /dev/null 2>&1; then
+            printf "  Setting up Docker permissions for your user...\n"
+            sudo usermod -aG docker "$USER"
+            # Apply group change immediately via sg and re-run this script
+            printf "${GREEN}  OK: Re-running setup with new permissions...${NC}\n"
+            echo ""
+            sg docker -c "sh $0 $*"
+            exit $?
+        fi
     fi
 fi
 

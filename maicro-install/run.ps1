@@ -24,26 +24,75 @@ Write-Host ""
 Write-Host "  GraphQL-first rapid prototyping platform" -ForegroundColor White
 Write-Host ""
 
-# Check Docker is installed
+# Install Docker Desktop if not present
 try {
     $null = Get-Command docker -ErrorAction Stop
 } catch {
-    Write-Host "ERROR: Docker is not installed." -ForegroundColor Red
-    Write-Host ""
-    Write-Host "Please install Docker Desktop from:"
-    Write-Host "  https://www.docker.com/products/docker-desktop"
-    Write-Host ""
-    exit 1
+    Write-Host "Docker is not installed. Installing Docker Desktop..." -ForegroundColor Yellow
+    $winget = Get-Command winget -ErrorAction SilentlyContinue
+    if (-not $winget) {
+        Write-Host "ERROR: Docker is not installed and winget is not available to install it." -ForegroundColor Red
+        Write-Host ""
+        Write-Host "Please install Docker Desktop manually from:"
+        Write-Host "  https://www.docker.com/products/docker-desktop"
+        Write-Host ""
+        exit 1
+    }
+
+    winget install -e --id Docker.DockerDesktop --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "ERROR: Automatic Docker Desktop installation failed." -ForegroundColor Red
+        Write-Host ""
+        Write-Host "Please install Docker Desktop manually from:"
+        Write-Host "  https://www.docker.com/products/docker-desktop"
+        Write-Host ""
+        exit 1
+    }
+
+    # Refresh PATH so docker.exe from the new install can be found
+    $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
+        [Environment]::GetEnvironmentVariable("Path", "User")
+
+    try {
+        $null = Get-Command docker -ErrorAction Stop
+        Write-Host "OK: Docker Desktop installed" -ForegroundColor Green
+    } catch {
+        Write-Host "Docker Desktop was installed, but a new session is required." -ForegroundColor Yellow
+        Write-Host "Please sign out and back in (or restart), start Docker Desktop, then re-run this script."
+        exit 1
+    }
 }
 
-# Check Docker is running
+# Check Docker is running; start Docker Desktop and wait if not
 $dockerInfo = docker info 2>&1
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERROR: Docker is not running." -ForegroundColor Red
-    Write-Host ""
-    Write-Host "Please start Docker Desktop and try again."
-    Write-Host ""
-    exit 1
+    Write-Host "Docker is not running. Starting Docker Desktop..." -ForegroundColor Yellow
+    $dockerDesktopExe = @(
+        "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe",
+        "$env:LocalAppData\Docker\Docker Desktop.exe"
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+    if ($dockerDesktopExe) {
+        Start-Process $dockerDesktopExe
+    }
+
+    $dockerStarted = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Seconds 3
+        docker info 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $dockerStarted = $true
+            break
+        }
+    }
+
+    if (-not $dockerStarted) {
+        Write-Host "ERROR: Docker did not become ready." -ForegroundColor Red
+        Write-Host ""
+        Write-Host "Please start Docker Desktop manually and try again."
+        Write-Host ""
+        exit 1
+    }
 }
 
 Write-Host "OK: Docker is running" -ForegroundColor Green
