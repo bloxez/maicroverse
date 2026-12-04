@@ -1,0 +1,89 @@
+#!/bin/sh
+set -eu
+
+TEST_DIR=$(mktemp -d)
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json"; rmdir "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
+INSTALLER_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+MAINTENANCE="$INSTALLER_DIR/docker-maintenance.sh"
+export TEST_DIR MAINTENANCE
+PATH="$TEST_DIR:$PATH"
+export PATH
+
+cat > "$TEST_DIR/docker" <<'EOF'
+#!/bin/sh
+case "$1 $2" in
+    "image ls")
+        case "$*" in *"reference=bloxez/maicro-g2a:maicro-backup-*"*) ;; *) exit 1 ;; esac
+        printf '%s\n' \
+            'bloxez/maicro-g2a:maicro-backup-20260104000000-dddd dddd' \
+            'bloxez/maicro-g2a:maicro-backup-20260103000000-cccc cccc' \
+            'bloxez/maicro-g2a:maicro-backup-20260102000000-cccc cccc' \
+            'bloxez/maicro-g2a:maicro-backup-20260101000000-bbbb bbbb'
+        ;;
+    "image rm"|"image tag") printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
+    "info --format") printf '%s\n' "$TEST_DIR" ;;
+    "inspect --format={{.Image}}") printf '%s\n' 'sha256:aaaaaaaaaaaa0000' ;;
+    "inspect --format={{.Config.Image}}") printf '%s\n' 'bloxez/maicro-g2a:latest' ;;
+    "inspect --format={{.Id}}") printf '%s\n' 'sha256:bbbbbbbbbbbb0000' ;;
+    pull*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
+    stop*|rm*|run*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
+    "ps -q") printf '%s\n' 'container-id' ;;
+    *) exit 1 ;;
+esac
+EOF
+cat > "$TEST_DIR/df" <<'EOF'
+#!/bin/sh
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
+printf 'test 100 80 20 %s%% /\n' "$TEST_USAGE"
+EOF
+chmod +x "$TEST_DIR/docker" "$TEST_DIR/df"
+
+export TEST_USAGE=79
+sh -c '. "$MAINTENANCE"; check_disk_space "$TEST_DIR" test' 2> "$TEST_DIR/output"
+test ! -s "$TEST_DIR/output"
+export TEST_USAGE=80
+sh -c '. "$MAINTENANCE"; check_disk_space "$TEST_DIR" test' 2> "$TEST_DIR/output"
+grep -q '80% full' "$TEST_DIR/output"
+
+sh -c '. "$MAINTENANCE"; offer_image_cleanup' </dev/null > "$TEST_DIR/output"
+test ! -e "$TEST_DIR/actions"
+grep -q 'keeping all image backups' "$TEST_DIR/output"
+
+printf 'n\n' | script -q -e -c 'sh -c '"'"'. "$MAINTENANCE"; offer_image_cleanup'"'"'' /dev/null > "$TEST_DIR/output"
+test ! -e "$TEST_DIR/actions"
+
+printf '\n' | script -q -e -c 'sh -c '"'"'. "$MAINTENANCE"; offer_image_cleanup'"'"'' /dev/null > "$TEST_DIR/output"
+test "$(wc -l < "$TEST_DIR/actions")" -eq 2
+grep -q 'image rm bloxez/maicro-g2a:maicro-backup-20260102000000-cccc' "$TEST_DIR/actions"
+grep -q 'image rm bloxez/maicro-g2a:maicro-backup-20260101000000-bbbb' "$TEST_DIR/actions"
+
+rm "$TEST_DIR/actions"
+IMAGE=bloxez/maicro-g2a:latest
+export IMAGE
+sh -c '. "$MAINTENANCE"; save_previous_image sha256:aaaaaaaaaaaa0000 sha256:bbbbbbbbbbbb0000 "$IMAGE"'
+grep -q 'image tag sha256:aaaaaaaaaaaa0000 bloxez/maicro-g2a:maicro-backup-' "$TEST_DIR/actions"
+rm "$TEST_DIR/actions"
+sh -c '. "$MAINTENANCE"; save_previous_image sha256:aaaaaaaaaaaa0000 sha256:aaaaaaaaaaaa0000 "$IMAGE"'
+test ! -e "$TEST_DIR/actions"
+sh -c '. "$MAINTENANCE"; save_previous_image sha256:aaaaaaaaaaaa0000 sha256:bbbbbbbbbbbb0000 unrelated:latest' 2> "$TEST_DIR/output"
+test ! -e "$TEST_DIR/actions"
+grep -q 'will not be managed' "$TEST_DIR/output"
+
+mkdir "$TEST_DIR/config" "$TEST_DIR/data"
+touch "$TEST_DIR/config/config.platform.json"
+cp "$MAINTENANCE" "$TEST_DIR/docker-maintenance.sh"
+printf '#!/bin/sh\nexit 0\n' > "$TEST_DIR/sleep"
+chmod +x "$TEST_DIR/sleep"
+sed -n '/^cat > "\${DATA_DIR}\/update.sh" << .EOF./,/^EOF$/p' "$INSTALLER_DIR/run.sh" |
+    sed '1d;$d' > "$TEST_DIR/update.sh"
+sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1
+grep -q 'OK: Update complete!' "$TEST_DIR/output"
+grep -q '80% full' "$TEST_DIR/output"
+grep -q 'image tag sha256:aaaaaaaaaaaa0000' "$TEST_DIR/actions"
+grep -q '^run -d' "$TEST_DIR/actions"
+if grep -q '^image rm' "$TEST_DIR/actions"; then
+    echo "Non-interactive updater removed an image." >&2
+    exit 1
+fi
+
+echo "Docker maintenance tests passed."

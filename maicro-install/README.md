@@ -59,6 +59,21 @@ The script:
 2. Creates a data directory (default: `~/maicro-data` or `%USERPROFILE%\maicro-data`)
 3. Starts the container with persistent storage
 
+The installer and generated update script warn when a visible data or Docker
+filesystem is at least 80% full. Docker Desktop or a remote Docker daemon may
+store images on a filesystem that is not visible to the host; check that
+storage separately when warned.
+
+On upgrades, the previous mAIcro image is saved under a `maicro-backup-*` tag.
+When more than two distinct previous images exist, an interactive installer or
+update offers to remove older backup tags while keeping the two newest images.
+Non-interactive runs keep all backups. Only these explicitly managed tags are
+eligible; older untagged images from before this feature and other Docker
+images are not removed. PostgreSQL and project data are never removed.
+
+Existing installations need to rerun the installer to receive the updated
+maintenance scripts. The installer preserves the data directory.
+
 ## Access
 
 After installation:

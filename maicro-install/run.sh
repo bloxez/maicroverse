@@ -13,6 +13,7 @@ PORT="${MAICRO_PORT:-4321}"
 HTTPS_PORT="${MAICRO_HTTPS_PORT:-443}"
 DEFAULT_DATA_DIR="$HOME/maicro-data"
 CONFIG_TEMPLATE_URL="${MAICRO_CONFIG_TEMPLATE_URL:-https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/config.platform.json}"
+MAINTENANCE_URL="${MAICRO_MAINTENANCE_URL:-https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/docker-maintenance.sh}"
 
 # Colors (using printf for POSIX compatibility)
 RED='\033[0;31m'
@@ -143,6 +144,16 @@ mkdir -p "$DATA_DIR"
 mkdir -p "$APP_DATA_DIR"
 mkdir -p "${DATA_DIR}/config"
 
+if ! curl -fsSL "$MAINTENANCE_URL" -o "${DATA_DIR}/docker-maintenance.sh.tmp"; then
+    rm -f "${DATA_DIR}/docker-maintenance.sh.tmp"
+    printf "${RED}ERROR: Failed to download Docker maintenance script from:${NC} %s\n" "$MAINTENANCE_URL"
+    exit 1
+fi
+mv "${DATA_DIR}/docker-maintenance.sh.tmp" "${DATA_DIR}/docker-maintenance.sh"
+. "${DATA_DIR}/docker-maintenance.sh"
+check_storage
+offer_image_cleanup
+
 # Create platform config file from the published template (only if it doesn't already exist)
 CONFIG_FILE="${DATA_DIR}/config/config.platform.json"
 if [ -f "$CONFIG_FILE" ]; then
@@ -168,6 +179,19 @@ DATA_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DATA_DIR="${DATA_DIR}/data"
 CONFIG_PATH="${DATA_DIR}/config/config.platform.json"
 CONFIG_TEMPLATE_URL="${MAICRO_CONFIG_TEMPLATE_URL:-https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/config.platform.json}"
+MAINTENANCE_URL="${MAICRO_MAINTENANCE_URL:-https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/docker-maintenance.sh}"
+
+if [ ! -f "${DATA_DIR}/docker-maintenance.sh" ]; then
+    if ! curl -fsSL "$MAINTENANCE_URL" -o "${DATA_DIR}/docker-maintenance.sh.tmp"; then
+        rm -f "${DATA_DIR}/docker-maintenance.sh.tmp"
+        echo "ERROR: Failed to download Docker maintenance script from ${MAINTENANCE_URL}" >&2
+        exit 1
+    fi
+    mv "${DATA_DIR}/docker-maintenance.sh.tmp" "${DATA_DIR}/docker-maintenance.sh"
+fi
+. "${DATA_DIR}/docker-maintenance.sh"
+check_storage
+offer_image_cleanup
 
 # Parse flags
 FORCE_CONFIG=0
@@ -202,13 +226,19 @@ fi
 
 # Get current image digest
 CURRENT_DIGEST=$(docker inspect --format='{{.Image}}' "$CONTAINER_NAME" 2>/dev/null || echo "")
+CURRENT_IMAGE=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER_NAME" 2>/dev/null || echo "")
 
 # Pull latest
 echo "Pulling latest image..."
 docker pull "$IMAGE"
 
 # Get new image digest
-NEW_DIGEST=$(docker inspect --format='{{.Id}}' "$IMAGE" 2>/dev/null || echo "")
+if ! NEW_DIGEST=$(docker inspect --format='{{.Id}}' "$IMAGE") || [ -z "$NEW_DIGEST" ]; then
+    echo "ERROR: Could not inspect the pulled mAIcro image." >&2
+    exit 1
+fi
+check_storage
+save_previous_image "$CURRENT_DIGEST" "$NEW_DIGEST" "$CURRENT_IMAGE"
 
 if [ "$CURRENT_DIGEST" = "$NEW_DIGEST" ]; then
         if [ "$CONFIG_CHANGED" -eq 1 ]; then
@@ -259,6 +289,8 @@ if docker ps -q -f name="$CONTAINER_NAME" | grep -q .; then
     echo "OK: Update complete!"
     echo "mAIcro: http://localhost:${PORT}/ide"
     echo "mAIcro HTTPS: https://localhost:${HTTPS_PORT}/ide"
+    offer_image_cleanup
+    check_storage
 else
     echo "ERROR: Failed to start updated container"
     docker logs "$CONTAINER_NAME"
@@ -276,16 +308,21 @@ if ! curl -fsSL "$REMOVE_SCRIPT_URL" -o "${DATA_DIR}/remove.sh"; then
 fi
 chmod +x "${DATA_DIR}/remove.sh"
 
+# Pull latest image
+CURRENT_DIGEST=$(docker inspect --format='{{.Image}}' "$CONTAINER_NAME" 2>/dev/null || echo "")
+CURRENT_IMAGE=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER_NAME" 2>/dev/null || echo "")
+printf "${YELLOW}Pulling mAIcro image...${NC}\n"
+docker pull "$IMAGE"
+NEW_DIGEST=$(docker inspect --format='{{.Id}}' "$IMAGE")
+check_storage
+save_previous_image "$CURRENT_DIGEST" "$NEW_DIGEST" "$CURRENT_IMAGE"
+
 # Stop and remove existing container if it exists
 if docker ps -aq -f name="$CONTAINER_NAME" | grep -q .; then
     printf "${YELLOW}Stopping existing mAIcro container...${NC}\n"
     docker stop "$CONTAINER_NAME" > /dev/null 2>&1 || true
     docker rm "$CONTAINER_NAME" > /dev/null 2>&1 || true
 fi
-
-# Pull latest image
-printf "${YELLOW}Pulling mAIcro image...${NC}\n"
-docker pull "$IMAGE"
 
 # Run container
 printf "${YELLOW}Starting mAIcro...${NC}\n"
@@ -322,6 +359,8 @@ done
 
 # Check if mAIcro is ready
 if [ "$READY" -eq 1 ]; then
+    offer_image_cleanup
+    check_storage
     echo ""
     printf "${GREEN}OK: mAIcro is running!${NC}\n"
     echo ""

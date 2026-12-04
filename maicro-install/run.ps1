@@ -17,6 +17,11 @@ $ConfigTemplateUrl = if ($env:MAICRO_CONFIG_TEMPLATE_URL) {
 } else {
     "https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/config.platform.json"
 }
+$MaintenanceUrl = if ($env:MAICRO_MAINTENANCE_URL) {
+    $env:MAICRO_MAINTENANCE_URL
+} else {
+    "https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/docker-maintenance.ps1"
+}
 
 Write-Host ""
 Write-Host "  mAIcro:G2A - Gateway to APPS" -ForegroundColor Cyan
@@ -113,6 +118,20 @@ if (-not (Test-Path "$DataDir\config")) {
     New-Item -ItemType Directory -Path "$DataDir\config" -Force | Out-Null
 }
 
+$maintenancePath = Join-Path $DataDir "docker-maintenance.ps1"
+$maintenanceTempPath = "$maintenancePath.tmp"
+try {
+    Invoke-WebRequest -UseBasicParsing -Uri $MaintenanceUrl -OutFile $maintenanceTempPath
+    Move-Item -Path $maintenanceTempPath -Destination $maintenancePath -Force
+} catch {
+    Remove-Item -LiteralPath $maintenanceTempPath -Force -ErrorAction SilentlyContinue
+    Write-Host "ERROR: Failed to download Docker maintenance script from $MaintenanceUrl" -ForegroundColor Red
+    exit 1
+}
+. $maintenancePath
+Test-MaicroStorage
+Invoke-MaicroImageCleanup
+
 # Create platform config file from published template
 $configPath = Join-Path (Join-Path $DataDir "config") "config.platform.json"
 Write-Host "Downloading platform config template..." -ForegroundColor Yellow
@@ -131,6 +150,7 @@ $ErrorActionPreference = "Stop"
 
 $Image = "bloxez/maicro-g2a:latest"
 $ContainerName = "maicro"
+$DataDir = $PSScriptRoot
 $Port = if ($env:MAICRO_PORT) { $env:MAICRO_PORT } else { 4321 }
 $AppDataDir = Join-Path $PSScriptRoot "data"
 $ConfigPath = Join-Path (Join-Path $PSScriptRoot "config") "config.platform.json"
@@ -139,6 +159,26 @@ $ConfigTemplateUrl = if ($env:MAICRO_CONFIG_TEMPLATE_URL) {
 } else {
     "https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/config.platform.json"
 }
+$MaintenanceUrl = if ($env:MAICRO_MAINTENANCE_URL) {
+    $env:MAICRO_MAINTENANCE_URL
+} else {
+    "https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/docker-maintenance.ps1"
+}
+$maintenancePath = Join-Path $DataDir "docker-maintenance.ps1"
+if (-not (Test-Path $maintenancePath)) {
+    $maintenanceTempPath = "$maintenancePath.tmp"
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri $MaintenanceUrl -OutFile $maintenanceTempPath
+        Move-Item -Path $maintenanceTempPath -Destination $maintenancePath -Force
+    } catch {
+        Remove-Item -LiteralPath $maintenanceTempPath -Force -ErrorAction SilentlyContinue
+        Write-Host "ERROR: Failed to download Docker maintenance script from $MaintenanceUrl" -ForegroundColor Red
+        exit 1
+    }
+}
+. $maintenancePath
+Test-MaicroStorage
+Invoke-MaicroImageCleanup
 
 Write-Host "Checking for updates..."
 
@@ -163,13 +203,18 @@ if ((Test-Path $ConfigPath) -and (Get-FileHash $ConfigPath).Hash -eq (Get-FileHa
 # Get current image digest
 $currentDigest = docker inspect --format='{{.Image}}' $ContainerName 2>$null
 if (-not $currentDigest) { $currentDigest = "" }
+$currentImage = docker inspect --format='{{.Config.Image}}' $ContainerName 2>$null
 
 # Pull latest
 Write-Host "Pulling latest image..."
 docker pull $Image
+if ($LASTEXITCODE -ne 0) { throw "Failed to pull the mAIcro image." }
 
 # Get new image digest
 $newDigest = docker inspect --format='{{.Id}}' $Image 2>$null
+if ($LASTEXITCODE -ne 0 -or -not $newDigest) { throw "Could not inspect the pulled mAIcro image." }
+Test-MaicroStorage
+Save-MaicroPreviousImage $currentDigest $newDigest $currentImage
 
 if ($currentDigest -eq $newDigest) {
     if ($configChanged) {
@@ -233,6 +278,8 @@ $running = docker ps -q -f "name=$ContainerName"
 if ($running) {
     Write-Host "OK: Update complete!" -ForegroundColor Green
     Write-Host "mAIcro: http://localhost:${Port}/ide" -ForegroundColor Cyan
+    Invoke-MaicroImageCleanup
+    Test-MaicroStorage
 } else {
     Write-Host "ERROR: Failed to start updated container" -ForegroundColor Red
     docker logs $ContainerName
@@ -283,6 +330,17 @@ if ($confirmData -in @("y", "Y", "yes", "YES")) {
 $removeScriptPath = Join-Path $DataDir "remove.ps1"
 Set-Content -Path $removeScriptPath -Value $removeScript -Force
 
+# Pull latest image
+$currentDigest = docker inspect --format='{{.Image}}' $ContainerName 2>$null
+$currentImage = docker inspect --format='{{.Config.Image}}' $ContainerName 2>$null
+Write-Host "Pulling mAIcro image..." -ForegroundColor Yellow
+docker pull $Image
+if ($LASTEXITCODE -ne 0) { throw "Failed to pull the mAIcro image." }
+$newDigest = docker inspect --format='{{.Id}}' $Image
+if ($LASTEXITCODE -ne 0 -or -not $newDigest) { throw "Could not inspect the pulled mAIcro image." }
+Test-MaicroStorage
+Save-MaicroPreviousImage $currentDigest $newDigest $currentImage
+
 # Stop and remove existing container if it exists
 $existing = docker ps -aq -f "name=$ContainerName" 2>$null
 if ($existing) {
@@ -290,10 +348,6 @@ if ($existing) {
     docker stop $ContainerName 2>$null | Out-Null
     docker rm $ContainerName 2>$null | Out-Null
 }
-
-# Pull latest image
-Write-Host "Pulling mAIcro image..." -ForegroundColor Yellow
-docker pull $Image
 
 # Get OpenRouter API key from environment if set
 $OpenRouterKey = $env:OPENROUTER_API_KEY
@@ -358,6 +412,8 @@ if ($running -and -not $healthy) {
     Write-Host "WARNING: Container is running but health check did not pass in time. Continuing anyway..." -ForegroundColor Yellow
 }
 if ($running) {
+    Invoke-MaicroImageCleanup
+    Test-MaicroStorage
     Write-Host ""
     Write-Host "OK: mAIcro is running!" -ForegroundColor Green
     Write-Host ""
