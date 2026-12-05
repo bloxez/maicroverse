@@ -24,7 +24,7 @@ mutation GenerateImage(
 ###> SAVE IMAGE TO FILE STORAGE
 mutation SaveImage($path: String = "generated-images/") {
   FileFetchFromUrl(
-    url: "{{image.image_url}}"
+    url: "{{image.0.image_url}}"
     path: $path
     overwrite: false
   ) {
