@@ -12,19 +12,21 @@ scripts stored in the Instance.
 ## Workflow manifests
 
 Each extension may include an `extension.json` file with a name, description,
-and list of workflows. A workflow points to a relative `.gql` script and may
-declare text inputs that the IDE collects in a dialog and passes as `ExecuteMaipad`
-variables. Supported input types are `text` and `textarea`. The optional
-`confirmation` field asks for confirmation before a no-input workflow runs.
-Workflow script paths must stay inside their `.extension` folder.
+an optional PrimeIcon class such as `pi-image`, and a list of workflows. A
+workflow points to a relative `.gql` script and may declare text inputs that
+the IDE collects in a dialog and passes as `ExecuteMaipad` variables. Supported
+input types are `text` and `textarea`. The optional `confirmation` field asks
+for confirmation before a no-input workflow runs. Workflow script paths must
+stay inside their `.extension` folder.
 
 The Extensions panel also supports running any `scripts/**/*.gql` path directly
-with a JSON object of variables.
+with a JSON object of variables. It can move a workflow script or an entire
+extension folder to Trash.
 
 ## Samples
 
 - [Image Generation](image-generation.extension/): OpenRouter image generation
-  API wrapper, with install, generate, and remove workflows.
+  API wrapper, with install, generate, and uninstall workflows.
 
 ## Current limitations
 

@@ -55,13 +55,16 @@ the result immediately. If OpenRouter returns base64 instead of a URL (for
 example, under zero-data-retention settings), the save step will fail rather
 than silently dropping the image.
 
-Choose **Remove Image Generation** in the Extensions panel to delete the
+Choose **Uninstall Image Generation** in the Extensions panel to delete the
 extension's API wrapper and reload the schema. Generated output is not deleted.
 Do not remove the wrapper if its name has been reused for another component.
 
 The `extension.json` manifest drives the Extensions panel's workflow list and
-input dialog. `create.gql`, `generate.gql`, and `remove.gql` remain ordinary
-project scripts and can also be run by path.
+input dialog and shows the extension's PrimeIcon. `install.gql`,
+`generate.gql`, and `uninstall.gql` remain ordinary project scripts and can
+also be run by path. The Extensions panel can move an individual workflow
+script or the entire extension folder to Trash; moving the folder does not
+uninstall its API wrapper.
 
 ## Provider
 

@@ -1,6 +1,6 @@
 #!maicro
 #---
-# title: Remove Image Generation Extension
+# title: Uninstall Image Generation Extension
 # description: Remove the mAIcroverse image-generation API wrapper.
 # difficulty: beginner
 # estimated_time: 1m
@@ -10,7 +10,7 @@
 #---
 
 ###> REMOVE IMAGE GENERATION API
-mutation RemoveImageGenerationApi {
+mutation UninstallImageGenerationApi {
   ApiWrapDelete(name: "MvExtensionImageGeneration")
 }
 

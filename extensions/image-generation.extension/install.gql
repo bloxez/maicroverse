@@ -1,6 +1,6 @@
 #!maicro
 #---
-# title: Create Image Generation Extension
+# title: Install Image Generation Extension
 # description: Register the OpenRouter image-generation API wrapper.
 # difficulty: beginner
 # estimated_time: 2m
@@ -11,7 +11,7 @@
 #---
 
 ###> REGISTER OPENROUTER IMAGE GENERATION API
-mutation CreateImageGenerationApi {
+mutation InstallImageGenerationApi {
   ApiWrap(
     name: "MvExtensionImageGeneration"
     operation: "MUTATION"

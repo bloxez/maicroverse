@@ -1,12 +1,13 @@
 {
   "name": "Image Generation",
   "description": "Generate images with the configured OpenRouter provider and save them to Instance file storage.",
+  "icon": "pi-image",
   "workflows": [
     {
       "id": "install",
       "name": "Install Image Generation",
       "description": "Register the OpenRouter image-generation API wrapper.",
-      "script": "create.gql",
+      "script": "install.gql",
       "inputs": []
     },
     {
@@ -38,10 +39,10 @@
       ]
     },
     {
-      "id": "remove",
-      "name": "Remove Image Generation",
+      "id": "uninstall",
+      "name": "Uninstall Image Generation",
       "description": "Remove the API wrapper from the Instance schema.",
-      "script": "remove.gql",
+      "script": "uninstall.gql",
       "confirmation": "This removes the Image Generation API wrapper from the Instance schema. Generated files are not deleted.",
       "inputs": []
     }
