@@ -1,0 +1,35 @@
+#!maicro
+#---
+# title: Generate Image
+# description: Generate an image with OpenRouter and save it to file storage.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+#   - extension
+#   - image-generation
+#---
+
+###> GENERATE IMAGE
+mutation GenerateImage(
+  $prompt: String!
+  $model: String = "openai/gpt-image-2"
+) {
+  image: MvExtensionImageGeneration(prompt: $prompt, model: $model) {
+    image_url
+    media_type
+    expires_at
+  }
+}
+
+###> SAVE IMAGE TO FILE STORAGE
+mutation SaveImage($path: String = "generated-images/") {
+  FileFetchFromUrl(
+    url: "{{image.image_url}}"
+    path: $path
+    overwrite: false
+  ) {
+    path
+    file_size
+    content_type
+  }
+}

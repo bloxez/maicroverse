@@ -21,6 +21,7 @@ mAIcroverse is the friendly place to discover this way of working. It gives you 
 ## Explore the Repository
 
 - [Courses](courses/): Guided mAIcro learning content.
+- [Extensions](extensions/): Installable sample extensions.
 - [Showcase](showcase/): Example applications and prototypes.
 - [AI](ai/): AI-related resources.
 - [CLI](cli/): mAIcro CLI configuration.

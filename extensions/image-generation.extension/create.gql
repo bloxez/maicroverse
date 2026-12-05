@@ -1,0 +1,46 @@
+#!maicro
+#---
+# title: Create Image Generation Extension
+# description: Register the OpenRouter image-generation API wrapper.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+#   - extension
+#   - image-generation
+#   - api
+#---
+
+###> REGISTER OPENROUTER IMAGE GENERATION API
+mutation CreateImageGenerationApi {
+  ApiWrap(
+    name: "MvExtensionImageGeneration"
+    operation: "MUTATION"
+    method: "POST"
+    endpoint: "https://openrouter.ai/api/v1/images"
+    inputs: [
+      { name: "prompt", type: "String!", description: "Description of the image to generate" }
+      { name: "model", type: "String", description: "OpenRouter image model", default: "openai/gpt-image-2" }
+    ]
+    outputs: [
+      { name: "image_url", type: "String", description: "Temporary signed URL for the generated image" }
+      { name: "media_type", type: "String", description: "Generated image MIME type" }
+      { name: "expires_at", type: "Int", description: "Expiry time of the signed image URL" }
+    ]
+    responseMapping: """{"image_url": "data.0.url", "media_type": "data.0.media_type", "expires_at": "expires_at"}"""
+    bodyTemplate: """{
+      "model": "{model}",
+      "prompt": "{prompt}",
+      "response_format": "url"
+    }"""
+    headers: """{"Authorization": "Bearer {{OPENROUTER_API_KEY}}", "Content-Type": "application/json"}"""
+  ) {
+    success
+    name
+    message
+  }
+}
+
+###> RELOAD SCHEMA
+mutation ReloadImageGenerationSchema {
+  DbReload
+}
