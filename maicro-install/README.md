@@ -120,6 +120,8 @@ Create the mAIcroverse learning instance later, after skipping it during install
 docker exec -it maicro bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh | bash'
 ```
 
+The setup imports course scripts, sample extensions, and file-storage data into the learning instance.
+
 ## Configuration
 
 ### Environment Variables

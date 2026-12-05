@@ -16,7 +16,7 @@ The setup script:
 
 1. Prompts for an OpenRouter API key.
 2. Creates the `maicroverse` instance when needed.
-3. Installs the courses, scripts, and data files.
+3. Installs the courses, sample extensions, scripts, and data files.
 4. Configures mAIql with suitable OpenRouter models.
 
 ## Install It Later

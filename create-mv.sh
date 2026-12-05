@@ -6,6 +6,7 @@ INSTANCE_KEY="maicrog2a"
 REPO_URL="https://github.com/bloxez/maicroverse"
 REPO_BRANCH="main"
 COURSES_URL="${REPO_URL}/tree/${REPO_BRANCH}/courses"
+EXTENSIONS_URL="${REPO_URL}/tree/${REPO_BRANCH}/extensions"
 FILE_STORAGE_URL="${REPO_URL}/tree/${REPO_BRANCH}/file_storage"
 
 MAICRO_CLI_CONFIG="${MAICRO_CLI_CONFIG:-/tmp/maicro-cli.config.json}"
@@ -98,6 +99,16 @@ sync_courses() {
   log "Imported courses (a .git marker was written to scripts/courses for future sync)."
 }
 
+sync_extensions() {
+  log "Importing extensions from ${EXTENSIONS_URL} -> scripts/extensions."
+
+  local mutation
+  mutation="mutation { PrjImportFolderFromUrl(url: \"${EXTENSIONS_URL}\", targetFolder: \"scripts/extensions\") }"
+  mc_run gql run --project "${INSTANCE_ID}" --gql "${mutation}" >/dev/null
+
+  log "Imported extensions (a .git marker was written to scripts/extensions for future sync)."
+}
+
 sync_file_storage() {
   log "Importing file_storage from ${FILE_STORAGE_URL} -> maicroverse/*."
 
@@ -166,6 +177,7 @@ main() {
   configure_features
 
   sync_courses
+  sync_extensions
   sync_file_storage
   configure_openrouter
 

@@ -16,7 +16,7 @@ mAIcroverse is the friendly place to discover this way of working. It gives you 
 ## Start Here
 
 - [Install mAIcro](readme/install.md): Install Docker-based mAIcro and confirm the container is running.
-- [Set up mAIcroverse](readme/maicroverse.md): Create the learning instance, install course content, and connect to it.
+- [Set up mAIcroverse](readme/maicroverse.md): Create the learning instance, install courses and sample extensions, and connect to it.
 
 ## Explore the Repository
 
