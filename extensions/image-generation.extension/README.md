@@ -29,14 +29,14 @@ or grant additional permissions.
 
 ## Use in the IDE
 
-Import the `extensions` folder into `scripts/extensions`, then open the IDE's
-**Extensions** panel. The Extensions panel presents the **Generate an image** action, which opens a
-dialog for the prompt, model, and destination folder. The result is shown in
-the panel, and the saved image is available in the IDE's **Files** panel.
+Import the `extensions` folder into `scripts/extensions`, then right-click the
+`image-generation.extension` folder and choose **Install Extension**. This runs
+`install.gql`, which registers `MvExtensionImageGeneration` and reloads the
+schema. The extension then appears in the IDE's **Extensions** panel.
 
-Right-click `install.gql` in the file explorer and choose **Execute** when
-setting up the extension on an Instance. It registers
-`MvExtensionImageGeneration` and reloads the schema.
+Choose **Generate an image** in the panel to open a dialog for the prompt,
+model, and destination folder. The result is shown in the panel, and the saved
+image is available in the IDE's **Files** panel.
 
 Run `generate.gql` directly with GraphQL variables, for example:
 
@@ -56,16 +56,15 @@ the result immediately. If OpenRouter returns base64 instead of a URL (for
 example, under zero-data-retention settings), the save step will fail rather
 than silently dropping the image.
 
-Right-click `uninstall.gql` and choose **Execute** when you need to remove the
-API wrapper. Generated output is not deleted. Do not remove the wrapper if its
-name has been reused for another component. The Extensions panel's **Remove**
-action removes the extension scripts from the project; it does not uninstall
-the API wrapper.
+Use the extension's **Uninstall** button in the **Extensions** panel to run
+`uninstall.gql` and remove it from the installed list. Its source folder and
+scripts remain in the file explorer, and generated output is not deleted. Do
+not remove the wrapper if its name has been reused for another component.
 
 The `extension.json` manifest declares the user-facing workflow and its input
-dialog, and shows the extension's PrimeIcon. `install.gql`, `generate.gql`, and
-`uninstall.gql` remain ordinary project scripts. The extension entry has one
-user-facing **Run** action and one **Remove** action.
+dialog, and shows the extension's PrimeIcon. `install.gql` and `uninstall.gql`
+are lifecycle scripts, not runnable workflow cards. The extension entry has a
+**Run** action for image generation and an **Uninstall** action.
 
 ## Provider
 
