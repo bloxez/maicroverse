@@ -27,14 +27,17 @@ or grant additional permissions.
    fetchAllowedHosts**. `FileFetchFromUrl` enforces this host allowlist when it
    saves the generated image.
 
-## Install
+## Use in the IDE
 
-Run `create.gql`. It registers `MvExtensionImageGeneration` and reloads the
-schema. Re-running the script is safe for this extension's own resolver.
+Import the `extensions` folder into `scripts/extensions`, then open the IDE's
+**Extensions** panel. Choose **Install Image Generation** once to register
+`MvExtensionImageGeneration` and reload the schema.
 
-## Generate an image
+Choose **Generate an image** to open a dialog for the prompt, model, and
+destination folder. The result is shown in the panel, and the saved image is
+available in the IDE's **Files** panel.
 
-Run `generate.gql` with GraphQL variables, for example:
+Run `generate.gql` directly with GraphQL variables, for example:
 
 ```json
 {
@@ -52,11 +55,13 @@ the result immediately. If OpenRouter returns base64 instead of a URL (for
 example, under zero-data-retention settings), the save step will fail rather
 than silently dropping the image.
 
-## Remove
+Choose **Remove Image Generation** in the Extensions panel to delete the
+extension's API wrapper and reload the schema. Generated output is not deleted.
+Do not remove the wrapper if its name has been reused for another component.
 
-Run `remove.gql` to delete the extension's API wrapper and reload the schema.
-Generated output is not deleted. Do not remove the wrapper if its name has been
-reused for another component.
+The `extension.json` manifest drives the Extensions panel's workflow list and
+input dialog. `create.gql`, `generate.gql`, and `remove.gql` remain ordinary
+project scripts and can also be run by path.
 
 ## Provider
 
