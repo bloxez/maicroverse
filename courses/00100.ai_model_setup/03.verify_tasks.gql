@@ -1,0 +1,18 @@
+#!maicro
+#---
+# title: Verify AI Tasks
+# description: List configured AI tasks and their models.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+# - ai
+# - setup
+#---
+
+###> STEP 1 — LIST TASKS
+#{
+# Check the model, sources and decision questions after setup.
+#}
+query Step1_VerifyTasks {
+  AiTasks { key label model sources output_mode questions }
+}

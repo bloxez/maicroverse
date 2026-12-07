@@ -1,0 +1,28 @@
+#!maicro
+#---
+# title: AI Models and Tasks Setup
+# description: Add missing example models and tasks, then verify.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+# - ai
+# - setup
+#---
+
+###> STEP 1 — ADD MISSING DEFINITIONS
+#{
+# Add the example models and tasks without replacing existing keys.
+# stepinto: scripts/courses/00100.ai_model_setup/02.ensure_definitions.gql
+#}
+mutation Step1_EnsureDefinitions {
+  DbExecute(path: "scripts/courses/00100.ai_model_setup/02.ensure_definitions.gql") { success message result }
+}
+
+###> STEP 2 — VERIFY TASKS
+#{
+# List the configured AI tasks and their model keys.
+# stepinto: scripts/courses/00100.ai_model_setup/03.verify_tasks.gql
+#}
+mutation Step2_VerifyTasks {
+  DbExecute(path: "scripts/courses/00100.ai_model_setup/03.verify_tasks.gql") { success message result }
+}
