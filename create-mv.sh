@@ -71,24 +71,6 @@ ensure_project() {
   log "Configured local CLI key/default instance for '${INSTANCE_ID}'."
 }
 
-read_openrouter_key() {
-  if [[ -n "${OPENROUTER_API_KEY:-}" ]]; then
-    OPENROUTER_API_KEY_VALUE="${OPENROUTER_API_KEY}"
-    return
-  fi
-
-  while true; do
-    IFS= read -r -s -p "Enter OPENROUTER_API_KEY: " OPENROUTER_API_KEY_VALUE
-    printf "\n"
-
-    if [[ -n "${OPENROUTER_API_KEY_VALUE}" ]]; then
-      break
-    fi
-
-    printf "[create-mv] OPENROUTER_API_KEY cannot be empty.\n"
-  done
-}
-
 sync_courses() {
   log "Importing courses from ${COURSES_URL} -> scripts/courses."
 
@@ -135,10 +117,14 @@ configure_features() {
 }
 
 configure_openrouter() {
-  local secret_mutation
-  secret_mutation="mutation { SecretUpdate(key: \"OPENROUTER_API_KEY\", value: \"\"\"${OPENROUTER_API_KEY_VALUE}\"\"\", service: \"OpenRouter\", description: \"AI models\") }"
-  mc_run gql run --project "${INSTANCE_ID}" --gql "${secret_mutation}" >/dev/null
-  log "Stored OPENROUTER_API_KEY in instance secrets."
+  if [[ -n "${OPENROUTER_API_KEY:-}" ]]; then
+    local secret_mutation
+    secret_mutation='mutation { SecretUpdate(key: "OPENROUTER_API_KEY", value: "", service: "OpenRouter", description: "AI models", useEnvironment: true) }'
+    mc_run gql run --project "${INSTANCE_ID}" --gql "${secret_mutation}" >/dev/null
+    log "Registered OPENROUTER_API_KEY as an environment-backed API key."
+  else
+    log "No OPENROUTER_API_KEY in the container environment; AI models will require a key."
+  fi
 
   local maiql_json config_mutation
   maiql_json="{\"providers\":${PROVIDERS_JSON},\"models\":${MODELS_JSON}}"
@@ -172,7 +158,6 @@ main() {
   done
 
   ensure_project
-  read_openrouter_key
   load_config_sections
   configure_features
 

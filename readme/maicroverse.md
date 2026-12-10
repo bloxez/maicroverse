@@ -14,10 +14,12 @@ docker exec -it maicro bash -lc 'curl -fsSL https://raw.githubusercontent.com/bl
 
 The setup script:
 
-1. Prompts for an OpenRouter API key.
-2. Creates the `maicroverse` instance when needed.
-3. Installs the courses, sample extensions, scripts, and data files.
-4. Configures mAIql with suitable OpenRouter models.
+1. Creates the `maicroverse` instance when needed.
+2. Installs the courses, sample extensions, scripts, and data files.
+3. Configures mAIql with suitable OpenRouter models.
+4. If `OPENROUTER_API_KEY` is in the container environment, registers an environment-backed API key in the instance.
+
+The key is optional. Configure it in the container environment before running the script; the script cannot change the running server's environment. Without it, the instance is still created, but OpenRouter models need a key before they can be used. See [installer configuration](../maicro-install/README.md#environment-variables).
 
 ## Install It Later
 
@@ -27,7 +29,7 @@ If you skipped mAIcroverse during the initial mAIcro installation, run the same 
 docker exec -it maicro bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh | bash'
 ```
 
-The command works from PowerShell, Command Prompt, macOS, Linux, and WSL as long as Docker Desktop or Docker Engine is running and the `maicro` container is available. It prompts for your OpenRouter API key and can be run again safely if the instance already exists.
+The command works from PowerShell, Command Prompt, macOS, Linux, and WSL as long as Docker Desktop or Docker Engine is running and the `maicro` container is available. It can be run again safely if the instance already exists.
 
 ![mAIcroverse content installed in the IDE](maicroverse-ide-content.png)
 

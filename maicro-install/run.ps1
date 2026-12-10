@@ -216,11 +216,25 @@ if ($LASTEXITCODE -ne 0 -or -not $newDigest) { throw "Could not inspect the pull
 Test-MaicroStorage
 Save-MaicroPreviousImage $currentDigest $newDigest $currentImage
 
+$environmentChanged = $false
+if ($currentDigest) {
+    $containerEnv = docker inspect --format='{{range .Config.Env}}{{println .}}{{end}}' $ContainerName
+    if ($LASTEXITCODE -ne 0) { throw "Could not read the existing container environment." }
+    $entry = $containerEnv | Where-Object { $_ -clike "OPENROUTER_API_KEY=*" } | Select-Object -First 1
+    $existingOpenRouterKey = if ($entry) { $entry.Substring("OPENROUTER_API_KEY=".Length) } else { "" }
+    if (Test-Path Env:OPENROUTER_API_KEY) {
+        $environmentChanged = $env:OPENROUTER_API_KEY -cne $existingOpenRouterKey
+    } elseif ($entry) {
+        $env:OPENROUTER_API_KEY = $existingOpenRouterKey
+    }
+    $containerEnv = $null
+    $entry = $null
+    $existingOpenRouterKey = $null
+}
+
 if ($currentDigest -eq $newDigest) {
-    if ($configChanged) {
-        Write-Host "OK: Image unchanged, but config template updated. Restarting container..." -ForegroundColor Green
-        docker stop $ContainerName 2>$null | Out-Null
-        docker rm $ContainerName 2>$null | Out-Null
+    if ($configChanged -or $environmentChanged) {
+        Write-Host "OK: Image unchanged, but configuration changed. Restarting container..." -ForegroundColor Green
     } else {
         Write-Host "OK: Already on latest version" -ForegroundColor Green
         exit 0
@@ -249,7 +263,7 @@ $dockerArgs = @(
 )
 
 if ($OpenRouterKey) {
-    $dockerArgs += @("-e", "OPENROUTER_API_KEY=$OpenRouterKey")
+    $dockerArgs += @("-e", "OPENROUTER_API_KEY")
 }
 
 # Add authentication and root management variables
@@ -271,6 +285,7 @@ if ($DockerRootKey) { $dockerArgs += @("-e", "ROOT_KEY=$DockerRootKey") }
 
 $dockerArgs += $Image
 docker @dockerArgs | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Failed to start the updated mAIcro container." }
 
 Start-Sleep -Seconds 2
 
@@ -343,6 +358,27 @@ Save-MaicroPreviousImage $currentDigest $newDigest $currentImage
 
 # Stop and remove existing container if it exists
 $existing = docker ps -aq -f "name=$ContainerName" 2>$null
+if (-not (Test-Path Env:OPENROUTER_API_KEY) -and $existing) {
+    $containerEnv = docker inspect --format='{{range .Config.Env}}{{println .}}{{end}}' $ContainerName
+    if ($LASTEXITCODE -ne 0) { throw "Could not read the existing container environment." }
+    $entry = $containerEnv | Where-Object { $_ -clike "OPENROUTER_API_KEY=*" } | Select-Object -First 1
+    if ($entry) { $env:OPENROUTER_API_KEY = $entry.Substring("OPENROUTER_API_KEY=".Length) }
+    $containerEnv = $null
+    $entry = $null
+}
+
+$createMv = Read-Host "Would you like to create a maicroverse instance now? [Y/n]"
+if (([string]::IsNullOrWhiteSpace($createMv) -or $createMv -in @("y", "Y", "yes", "YES")) -and -not $env:OPENROUTER_API_KEY) {
+    $openRouterSecureKey = Read-Host "Enter OPENROUTER_API_KEY (optional, input hidden)" -AsSecureString
+    $openRouterKeyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($openRouterSecureKey)
+    try {
+        $env:OPENROUTER_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($openRouterKeyPointer)
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($openRouterKeyPointer)
+        $openRouterSecureKey.Dispose()
+    }
+}
+
 if ($existing) {
     Write-Host "Stopping existing mAIcro container..." -ForegroundColor Yellow
     docker stop $ContainerName 2>$null | Out-Null
@@ -365,7 +401,7 @@ $dockerArgs = @(
 )
 
 if ($OpenRouterKey) {
-    $dockerArgs += @("-e", "OPENROUTER_API_KEY=$OpenRouterKey")
+    $dockerArgs += @("-e", "OPENROUTER_API_KEY")
 }
 
 # Add authentication and root management variables
@@ -388,6 +424,7 @@ if ($DockerRootKey) { $dockerArgs += @("-e", "ROOT_KEY=$DockerRootKey") }
 $dockerArgs += $Image
 
 docker @dockerArgs | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Failed to start the mAIcro container." }
 
 # Wait for startup: poll the health endpoint instead of a fixed sleep so the
 # maicroverse prompt below doesn't race the backend's actual readiness.
@@ -431,24 +468,9 @@ if ($running) {
     Write-Host "  Force Remove: " -NoNewline; Write-Host "docker rm -f maicro" -ForegroundColor Yellow
     Write-Host ""
 
-    $createMv = Read-Host "Would you like to create a maicroverse instance now? [Y/n]"
     if ([string]::IsNullOrWhiteSpace($createMv) -or $createMv -in @("y", "Y", "yes", "YES")) {
-        $openRouterSecureKey = Read-Host "Enter OPENROUTER_API_KEY (input hidden)" -AsSecureString
-        $openRouterKeyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($openRouterSecureKey)
-        try {
-            $setupOpenRouterKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($openRouterKeyPointer)
-        } finally {
-            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($openRouterKeyPointer)
-        }
-
-        if ([string]::IsNullOrWhiteSpace($setupOpenRouterKey)) {
-            Write-Host "ERROR: OPENROUTER_API_KEY cannot be empty" -ForegroundColor Red
-            exit 1
-        }
-
-        Write-Host "OPENROUTER_API_KEY received ($($setupOpenRouterKey.Length) characters)."
-        docker exec -e "OPENROUTER_API_KEY=$setupOpenRouterKey" -i $ContainerName bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh -o /tmp/create-mv.sh && bash /tmp/create-mv.sh'
-        $setupOpenRouterKey = $null
+        docker exec -i $ContainerName bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh -o /tmp/create-mv.sh && bash /tmp/create-mv.sh'
+        if ($LASTEXITCODE -ne 0) { throw "mAIcroverse setup failed." }
     } else {
         Write-Host "Skipped. You can create one later with:"
         Write-Host "  docker exec -it maicro bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh | bash'" -ForegroundColor Yellow

@@ -240,11 +240,26 @@ fi
 check_storage
 save_previous_image "$CURRENT_DIGEST" "$NEW_DIGEST" "$CURRENT_IMAGE"
 
+ENV_CHANGED=0
+if [ -n "$CURRENT_DIGEST" ]; then
+    if ! CONTAINER_ENV=$(docker inspect --format='{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER_NAME"); then
+        echo "ERROR: Could not read the existing container environment." >&2
+        exit 1
+    fi
+    EXISTING_OPENROUTER_KEY=$(printf '%s\n' "$CONTAINER_ENV" | sed -n 's/^OPENROUTER_API_KEY=//p')
+    unset CONTAINER_ENV
+    if [ "${OPENROUTER_API_KEY+x}" = x ]; then
+        [ "$OPENROUTER_API_KEY" = "$EXISTING_OPENROUTER_KEY" ] || ENV_CHANGED=1
+    else
+        OPENROUTER_API_KEY=$EXISTING_OPENROUTER_KEY
+    fi
+    unset EXISTING_OPENROUTER_KEY
+fi
+export OPENROUTER_API_KEY
+
 if [ "$CURRENT_DIGEST" = "$NEW_DIGEST" ]; then
-        if [ "$CONFIG_CHANGED" -eq 1 ]; then
-            echo "OK: Image unchanged, but config template updated. Restarting container..."
-            docker stop "$CONTAINER_NAME" 2>/dev/null || true
-            docker rm "$CONTAINER_NAME" 2>/dev/null || true
+        if [ "$CONFIG_CHANGED" -eq 1 ] || [ "$ENV_CHANGED" -eq 1 ]; then
+            echo "OK: Image unchanged, but configuration changed. Restarting container..."
         else
     echo "OK: Already on latest version"
     exit 0
@@ -272,7 +287,7 @@ docker run -d \
     -e "CONFIG_PATH=/app/runtime/userdata/config/config.platform.json" \
     -e "HOST_UID=$(id -u)" \
     -e "HOST_GID=$(id -g)" \
-    -e "OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}" \
+    -e OPENROUTER_API_KEY \
     -e "MAICRO_UNI_SECRET=${MAICRO_UNI_SECRET:-maicro-first-boot}" \
     -e "JWT_SECRET_INTERNAL_SIGNING_KEY=${JWT_SECRET_INTERNAL_SIGNING_KEY:-${MAICRO_UNI_SECRET:-maicro-first-boot}}" \
     -e "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-maicro-first-boot}" \
@@ -317,8 +332,43 @@ NEW_DIGEST=$(docker inspect --format='{{.Id}}' "$IMAGE")
 check_storage
 save_previous_image "$CURRENT_DIGEST" "$NEW_DIGEST" "$CURRENT_IMAGE"
 
+EXISTING_CONTAINER=$(docker ps -aq -f name="$CONTAINER_NAME")
+if [ "${OPENROUTER_API_KEY+x}" != x ] && [ -n "$EXISTING_CONTAINER" ]; then
+    if ! CONTAINER_ENV=$(docker inspect --format='{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER_NAME"); then
+        printf "${RED}ERROR: Could not read the existing container environment.${NC}\n" >&2
+        exit 1
+    fi
+    OPENROUTER_API_KEY=$(printf '%s\n' "$CONTAINER_ENV" | sed -n 's/^OPENROUTER_API_KEY=//p')
+    unset CONTAINER_ENV
+fi
+
+CREATE_MV="n"
+if ( : < /dev/tty ) 2>/dev/null; then
+    printf "Would you like to create a maicroverse instance now? [Y/n]: " > /dev/tty
+    read -r CREATE_MV < /dev/tty || CREATE_MV="n"
+    case "$CREATE_MV" in
+        ""|y|Y|yes|YES)
+            if [ -z "${OPENROUTER_API_KEY:-}" ]; then
+                if ! stty -echo < /dev/tty; then
+                    printf "${RED}ERROR: Could not hide terminal input for OPENROUTER_API_KEY${NC}\n" > /dev/tty
+                    exit 1
+                fi
+                trap 'stty echo < /dev/tty' 0 1 2 3 15
+                printf "Enter OPENROUTER_API_KEY (optional, input hidden): " > /dev/tty
+                read -r OPENROUTER_API_KEY < /dev/tty
+                stty echo < /dev/tty
+                trap - 0 1 2 3 15
+                printf "\n" > /dev/tty
+            fi
+            ;;
+    esac
+else
+    echo "No interactive terminal detected; skipping maicroverse setup."
+fi
+export OPENROUTER_API_KEY
+
 # Stop and remove existing container if it exists
-if docker ps -aq -f name="$CONTAINER_NAME" | grep -q .; then
+if [ -n "$EXISTING_CONTAINER" ]; then
     printf "${YELLOW}Stopping existing mAIcro container...${NC}\n"
     docker stop "$CONTAINER_NAME" > /dev/null 2>&1 || true
     docker rm "$CONTAINER_NAME" > /dev/null 2>&1 || true
@@ -335,7 +385,7 @@ docker run -d \
     -e "CONFIG_PATH=/app/runtime/userdata/config/config.platform.json" \
     -e "HOST_UID=$(id -u)" \
     -e "HOST_GID=$(id -g)" \
-    -e "OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}" \
+    -e OPENROUTER_API_KEY \
     -e "MAICRO_UNI_SECRET=${MAICRO_UNI_SECRET:-maicro-first-boot}" \
     -e "JWT_SECRET_INTERNAL_SIGNING_KEY=${JWT_SECRET_INTERNAL_SIGNING_KEY:-${MAICRO_UNI_SECRET:-maicro-first-boot}}" \
     -e "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-maicro-first-boot}" \
@@ -380,31 +430,9 @@ if [ "$READY" -eq 1 ]; then
     printf "  Force Remove: ${YELLOW}docker rm -f maicro${NC}\n"
     echo ""
 
-    CREATE_MV=""
-    if [ -r /dev/tty ]; then
-        printf "Would you like to create a maicroverse instance now? [Y/n]: " > /dev/tty
-        read -r CREATE_MV < /dev/tty || CREATE_MV=""
-    else
-        echo "No interactive terminal detected; skipping maicroverse setup."
-    fi
     case "$CREATE_MV" in
         ""|y|Y|yes|YES)
-            if ! stty -echo < /dev/tty; then
-                printf "${RED}ERROR: Could not hide terminal input for OPENROUTER_API_KEY${NC}\n" > /dev/tty
-                exit 1
-            fi
-            trap 'stty echo < /dev/tty' 0 1 2 3 15
-            printf "\nEnter OPENROUTER_API_KEY (input hidden): " > /dev/tty
-            read -r OPENROUTER_API_KEY < /dev/tty
-            stty echo < /dev/tty
-            trap - 0 1 2 3 15
-            printf "\n" > /dev/tty
-            if [ -z "$OPENROUTER_API_KEY" ]; then
-                printf "${RED}ERROR: OPENROUTER_API_KEY cannot be empty${NC}\n" > /dev/tty
-                exit 1
-            fi
-            printf "OPENROUTER_API_KEY received (%s characters).\n" "$(printf %s "$OPENROUTER_API_KEY" | wc -c | tr -d ' ')" > /dev/tty
-            docker exec -e "OPENROUTER_API_KEY=${OPENROUTER_API_KEY}" -i "$CONTAINER_NAME" bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh -o /tmp/create-mv.sh && bash /tmp/create-mv.sh' < /dev/tty
+            docker exec -i "$CONTAINER_NAME" bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh -o /tmp/create-mv.sh && bash /tmp/create-mv.sh'
             ;;
         *)
             echo "Skipped. You can create one later with:"

@@ -32,10 +32,18 @@ function docker {
         "inspect --format={{.Image}}" { return "sha256:aaaaaaaaaaaa0000" }
         "inspect --format={{.Config.Image}}" { return $Image }
         "inspect --format={{.Id}}" { return "sha256:bbbbbbbbbbbb0000" }
+        "inspect --format={{range .Config.Env}}{{println .}}{{end}}" { return "OPENROUTER_API_KEY=synthetic-existing" }
         "pull *" { $script:actions += "pull" }
         "stop *" { $script:actions += "stop" }
         "rm *" { $script:actions += "container rm" }
-        "run *" { $script:actions += "run"; return "container-id" }
+        "run *" {
+            if ($Arguments -contains "OPENROUTER_API_KEY=synthetic-existing" -or $env:OPENROUTER_API_KEY -ne "synthetic-existing") {
+                throw "Updater did not pass the preserved API key through the environment."
+            }
+            if ($Arguments -notcontains "OPENROUTER_API_KEY") { throw "Missing container API key environment option." }
+            $script:actions += "run"
+            return "container-id"
+        }
         "ps -q" { return "container-id" }
         default { throw "Unexpected Docker command: $Arguments" }
     }
@@ -57,7 +65,9 @@ if ($Update) {
     $configPath = Join-Path $configDir "config.platform.json"
     $helperPath = Join-Path $tempDir "docker-maintenance.ps1"
     $updatePath = Join-Path $tempDir "update.ps1"
+    $previousOpenRouterKey = [Environment]::GetEnvironmentVariable("OPENROUTER_API_KEY", "Process")
     try {
+        Remove-Item Env:OPENROUTER_API_KEY -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Path $configDir, $dataPath -Force | Out-Null
         [System.IO.File]::WriteAllText($configPath, "test")
         Copy-Item "$PSScriptRoot/docker-maintenance.ps1" $helperPath
@@ -72,6 +82,7 @@ if ($Update) {
             throw "Generated updater did not retain the old image and start without cleanup."
         }
     } finally {
+        [Environment]::SetEnvironmentVariable("OPENROUTER_API_KEY", $previousOpenRouterKey, "Process")
         Remove-Item -LiteralPath $updatePath, $helperPath, $configPath -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $configDir, $dataPath, $tempDir -Force -ErrorAction SilentlyContinue
     }

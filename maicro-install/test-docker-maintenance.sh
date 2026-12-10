@@ -2,7 +2,7 @@
 set -eu
 
 TEST_DIR=$(mktemp -d)
-trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json"; rmdir "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json"; rmdir "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
 INSTALLER_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 MAINTENANCE="$INSTALLER_DIR/docker-maintenance.sh"
 export TEST_DIR MAINTENANCE
@@ -24,9 +24,14 @@ case "$1 $2" in
     "info --format") printf '%s\n' "$TEST_DIR" ;;
     "inspect --format={{.Image}}") printf '%s\n' 'sha256:aaaaaaaaaaaa0000' ;;
     "inspect --format={{.Config.Image}}") printf '%s\n' 'bloxez/maicro-g2a:latest' ;;
-    "inspect --format={{.Id}}") printf '%s\n' 'sha256:bbbbbbbbbbbb0000' ;;
+    "inspect --format={{.Id}}") printf '%s\n' "${TEST_NEW_DIGEST:-sha256:bbbbbbbbbbbb0000}" ;;
+    "inspect --format={{range .Config.Env}}{{println .}}{{end}}") printf 'OPENROUTER_API_KEY=%s\n' "${TEST_OLD_KEY:-synthetic-existing}" ;;
     pull*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
-    stop*|rm*|run*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
+    stop*|rm*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
+    run*)
+        printf '%s\n' "$*" >> "$TEST_DIR/actions"
+        printf '%s' "${OPENROUTER_API_KEY:-}" > "$TEST_DIR/key"
+        ;;
     "ps -q") printf '%s\n' 'container-id' ;;
     *) exit 1 ;;
 esac
@@ -76,13 +81,37 @@ printf '#!/bin/sh\nexit 0\n' > "$TEST_DIR/sleep"
 chmod +x "$TEST_DIR/sleep"
 sed -n '/^cat > "\${DATA_DIR}\/update.sh" << .EOF./,/^EOF$/p' "$INSTALLER_DIR/run.sh" |
     sed '1d;$d' > "$TEST_DIR/update.sh"
-sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1
+(unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh") </dev/null > "$TEST_DIR/output" 2>&1
 grep -q 'OK: Update complete!' "$TEST_DIR/output"
 grep -q '80% full' "$TEST_DIR/output"
 grep -q 'image tag sha256:aaaaaaaaaaaa0000' "$TEST_DIR/actions"
 grep -q '^run -d' "$TEST_DIR/actions"
+test "$(cat "$TEST_DIR/key")" = "synthetic-existing"
+if grep -q 'synthetic-existing' "$TEST_DIR/actions" "$TEST_DIR/output"; then
+    echo "Updater exposed the API key in arguments or output." >&2
+    exit 1
+fi
 if grep -q '^image rm' "$TEST_DIR/actions"; then
     echo "Non-interactive updater removed an image." >&2
+    exit 1
+fi
+
+rm "$TEST_DIR/actions"
+TEST_NEW_DIGEST=sha256:aaaaaaaaaaaa0000 OPENROUTER_API_KEY=synthetic-replacement \
+    sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1
+grep -q '^run -d' "$TEST_DIR/actions"
+test "$(cat "$TEST_DIR/key")" = "synthetic-replacement"
+if grep -q 'synthetic-replacement' "$TEST_DIR/actions" "$TEST_DIR/output"; then
+    echo "Updater exposed the replacement API key in arguments or output." >&2
+    exit 1
+fi
+
+rm "$TEST_DIR/actions"
+TEST_NEW_DIGEST=sha256:aaaaaaaaaaaa0000 OPENROUTER_API_KEY=synthetic-existing \
+    sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1
+grep -q 'Already on latest version' "$TEST_DIR/output"
+if [ -e "$TEST_DIR/actions" ] && grep -q '^run -d' "$TEST_DIR/actions"; then
+    echo "Updater recreated an unchanged container." >&2
     exit 1
 fi
 
