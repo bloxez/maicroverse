@@ -24,7 +24,10 @@ case "$1" in
         printf '%s\n' "$*" >> "$TEST_DIR/actions"
         printf '%s' "${OPENROUTER_API_KEY:-}" > "$TEST_DIR/key"
         ;;
-    exec) bash "$SETUP" ;;
+    exec)
+        if [ "${3:-}" = "test" ]; then exit 0; fi
+        bash "$SETUP"
+        ;;
     *) exit 1 ;;
 esac
 EOF
@@ -54,6 +57,22 @@ chmod +x "$TEST_DIR/docker" "$TEST_DIR/curl" "$TEST_DIR/maicro-cli" "$TEST_DIR/s
 ) | env -u OPENROUTER_API_KEY ROOT_INSTANCE=root ROOT_KEY=test \
     script -q -e -c "sh '$INSTALLER_DIR/run.sh' '$TEST_DIR/install'" /dev/null > "$TEST_DIR/output"
 test "$(cat "$TEST_DIR/key")" = "synthetic-openrouter-key"
+awk '
+    /^  HTTP:/ { section = "http"; http = NR }
+    /^  HTTPS:/ { section = "https"; https = NR }
+    /^Commands:/ { section = "commands"; commands = NR }
+    /http:\/\/localhost:4321\/ide/ && section == "http" { http_ide++ }
+    /http:\/\/localhost:4321\/canvas/ && section == "http" { http_canvas++ }
+    /http:\/\/localhost:4321\/graphql/ && section == "http" { http_graphql++ }
+    /https:\/\/localhost:443\/ide/ && section == "https" { https_ide++ }
+    /https:\/\/localhost:443\/graphql/ && section == "https" { https_graphql++ }
+    /^  Accounts:/ && section == "commands" && /docker exec maicro canvas-credentials/ { accounts = NR }
+    /^  Update:/ && section == "commands" { update = NR }
+    END {
+        if (!(http < https && https < commands && commands < accounts && accounts < update &&
+              http_ide == 1 && http_canvas == 1 && http_graphql == 1 && https_ide == 1 && https_graphql == 1)) exit 1
+    }
+' "$TEST_DIR/output"
 grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY", value: "", service: "OpenRouter", description: "AI models", useEnvironment: true)' "$TEST_DIR/actions"
 if grep -q 'synthetic-openrouter-key' "$TEST_DIR/actions"; then
     echo "The API key appeared in a Docker or GraphQL argument." >&2

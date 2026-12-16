@@ -82,7 +82,17 @@ After installation:
 | Service | URL |
 |---------|-----|
 | IDE | http://localhost:4321/ide |
+| Canvas | http://localhost:4321/canvas |
 | GraphQL Playground | http://localhost:4321/graphql |
+
+To display the current Canvas instance admin key and initial demo and agent account details, run:
+
+```bash
+docker exec maicro canvas-credentials
+```
+
+The command displays secrets; store them securely. Account passwords are the initial passwords and may have changed.
+The command is included in the Docker image, so updating the image installs it while preserving the mounted data.
 
 ## Managing mAIcro
 

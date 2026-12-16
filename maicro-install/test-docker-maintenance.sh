@@ -2,7 +2,7 @@
 set -eu
 
 TEST_DIR=$(mktemp -d)
-trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json"; rmdir "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json"; rmdir "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
 INSTALLER_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 MAINTENANCE="$INSTALLER_DIR/docker-maintenance.sh"
 export TEST_DIR MAINTENANCE
@@ -33,6 +33,7 @@ case "$1 $2" in
         printf '%s' "${OPENROUTER_API_KEY:-}" > "$TEST_DIR/key"
         ;;
     "ps -q") printf '%s\n' 'container-id' ;;
+    "exec maicro") [ "$*" = "exec maicro test -f /app/data/canvas/ready" ] ;;
     *) exit 1 ;;
 esac
 EOF
@@ -42,6 +43,8 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
 printf 'test 100 80 20 %s%% /\n' "$TEST_USAGE"
 EOF
 chmod +x "$TEST_DIR/docker" "$TEST_DIR/df"
+printf '#!/bin/sh\n[ "$*" = "-fsS http://localhost:4321/health" ]\n' > "$TEST_DIR/curl"
+chmod +x "$TEST_DIR/curl"
 
 export TEST_USAGE=79
 sh -c '. "$MAINTENANCE"; check_disk_space "$TEST_DIR" test' 2> "$TEST_DIR/output"
@@ -83,6 +86,7 @@ sed -n '/^cat > "\${DATA_DIR}\/update.sh" << .EOF./,/^EOF$/p' "$INSTALLER_DIR/ru
     sed '1d;$d' > "$TEST_DIR/update.sh"
 (unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh") </dev/null > "$TEST_DIR/output" 2>&1
 grep -q 'OK: Update complete!' "$TEST_DIR/output"
+grep -q 'Canvas credentials: docker exec maicro canvas-credentials' "$TEST_DIR/output"
 grep -q '80% full' "$TEST_DIR/output"
 grep -q 'image tag sha256:aaaaaaaaaaaa0000' "$TEST_DIR/actions"
 grep -q '^run -d' "$TEST_DIR/actions"
