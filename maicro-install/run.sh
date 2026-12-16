@@ -292,17 +292,28 @@ docker run -d \
     -e "JWT_SECRET_INTERNAL_SIGNING_KEY=${JWT_SECRET_INTERNAL_SIGNING_KEY:-${MAICRO_UNI_SECRET:-maicro-first-boot}}" \
     -e "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-maicro-first-boot}" \
     -e "MAICRO_ADMIN_KEY=${MAICRO_ADMIN_KEY:-maicrog2a}" \
+    -e MAICRO_MCP_KEY -e DEMO_NAME -e DEMO_EMAIL -e DEMO_PASSWORD \
+    -e AGENT_NAME -e AGENT_EMAIL -e AGENT_PASSWORD \
     -e "ROOT_INSTANCE=${ROOT_INSTANCE:-root}" \
     -e "ROOT_KEY=${ROOT_KEY:-rootg2a}" \
     --add-host=host.docker.internal:host-gateway \
     --restart unless-stopped \
     "$IMAGE"
 
-sleep 2
+READY=0
+for _ in $(seq 1 300); do
+    if docker exec "$CONTAINER_NAME" test -f /app/data/canvas/ready 2>/dev/null \
+        && curl -fsS "http://localhost:${PORT}/health" > /dev/null 2>&1; then
+        READY=1
+        break
+    fi
+    sleep 1
+done
 
-if docker ps -q -f name="$CONTAINER_NAME" | grep -q .; then
+if [ "$READY" -eq 1 ]; then
     echo "OK: Update complete!"
     echo "mAIcro: http://localhost:${PORT}/ide"
+    echo "Canvas: http://localhost:${PORT}/canvas"
     echo "mAIcro HTTPS: https://localhost:${HTTPS_PORT}/ide"
     offer_image_cleanup
     check_storage
@@ -390,6 +401,8 @@ docker run -d \
     -e "JWT_SECRET_INTERNAL_SIGNING_KEY=${JWT_SECRET_INTERNAL_SIGNING_KEY:-${MAICRO_UNI_SECRET:-maicro-first-boot}}" \
     -e "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-maicro-first-boot}" \
     -e "MAICRO_ADMIN_KEY=${MAICRO_ADMIN_KEY:-maicrog2a}" \
+    -e MAICRO_MCP_KEY -e DEMO_NAME -e DEMO_EMAIL -e DEMO_PASSWORD \
+    -e AGENT_NAME -e AGENT_EMAIL -e AGENT_PASSWORD \
     -e "ROOT_INSTANCE=${ROOT_INSTANCE:-root}" \
     -e "ROOT_KEY=${ROOT_KEY:-rootg2a}" \
     --add-host=host.docker.internal:host-gateway \
@@ -399,8 +412,9 @@ docker run -d \
 # Wait for the application to become ready
 printf "${YELLOW}Waiting for mAIcro to start...${NC}\n"
 READY=0
-for _ in $(seq 1 180); do
-    if curl -fsS "http://localhost:${PORT}/health" > /dev/null 2>&1; then
+for _ in $(seq 1 300); do
+    if docker exec "$CONTAINER_NAME" test -f /app/data/canvas/ready 2>/dev/null \
+        && curl -fsS "http://localhost:${PORT}/health" > /dev/null 2>&1; then
         READY=1
         break
     fi
@@ -415,6 +429,8 @@ if [ "$READY" -eq 1 ]; then
     printf "${GREEN}OK: mAIcro is running!${NC}\n"
     echo ""
     printf "  IDE:      ${CYAN}http://localhost:${PORT}/ide${NC}\n"
+    printf "  Canvas:   ${CYAN}http://localhost:${PORT}/canvas${NC}\n"
+    printf "  Accounts: ${YELLOW}docker exec maicro cat /app/data/canvas/credentials.json${NC}\n"
     printf "  GraphQL:  ${CYAN}http://localhost:${PORT}/graphql${NC}\n"
     printf "  IDE:      ${CYAN}https://localhost:${HTTPS_PORT}/ide${NC}\n"
     printf "  GraphQL:  ${CYAN}https://localhost:${HTTPS_PORT}/graphql${NC}\n"
