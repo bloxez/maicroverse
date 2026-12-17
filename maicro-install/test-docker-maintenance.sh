@@ -2,7 +2,7 @@
 set -eu
 
 TEST_DIR=$(mktemp -d)
-trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json"; rmdir "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json" "$TEST_DIR/removal/remove.sh" "$TEST_DIR/removal/update.sh" "$TEST_DIR/removal/data/.test" "$TEST_DIR/unrecognized/remove.sh" "$TEST_DIR/unrecognized/data/.test"; rmdir "$TEST_DIR/removal/data" "$TEST_DIR/removal" "$TEST_DIR/unrecognized/data" "$TEST_DIR/unrecognized" "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
 INSTALLER_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 MAINTENANCE="$INSTALLER_DIR/docker-maintenance.sh"
 export TEST_DIR MAINTENANCE
@@ -118,5 +118,32 @@ if [ -e "$TEST_DIR/actions" ] && grep -q '^run -d' "$TEST_DIR/actions"; then
     echo "Updater recreated an unchanged container." >&2
     exit 1
 fi
+
+mkdir -p "$TEST_DIR/removal/data"
+cp "$INSTALLER_DIR/remove.sh" "$TEST_DIR/removal/remove.sh"
+touch "$TEST_DIR/removal/update.sh" "$TEST_DIR/removal/data/.test"
+printf 'y\nn\n' | sh "$TEST_DIR/removal/remove.sh" > "$TEST_DIR/output"
+test -f "$TEST_DIR/removal/data/.test"
+test -f "$TEST_DIR/removal/remove.sh"
+test -f "$TEST_DIR/removal/update.sh"
+sh "$TEST_DIR/removal/remove.sh" --force > "$TEST_DIR/output"
+test ! -e "$TEST_DIR/removal"
+grep -q 'Persisted data directory removed' "$TEST_DIR/output"
+
+mkdir -p "$TEST_DIR/removal/data"
+cp "$INSTALLER_DIR/remove.sh" "$TEST_DIR/removal/remove.sh"
+touch "$TEST_DIR/removal/update.sh" "$TEST_DIR/removal/data/.test"
+printf 'y\ny\n' | sh "$TEST_DIR/removal/remove.sh" > "$TEST_DIR/output"
+test ! -e "$TEST_DIR/removal"
+
+mkdir -p "$TEST_DIR/unrecognized/data"
+cp "$INSTALLER_DIR/remove.sh" "$TEST_DIR/unrecognized/remove.sh"
+touch "$TEST_DIR/unrecognized/data/.test"
+if sh "$TEST_DIR/unrecognized/remove.sh" --force > "$TEST_DIR/output" 2>&1; then
+    echo "Removal accepted an unrecognized data directory." >&2
+    exit 1
+fi
+test -f "$TEST_DIR/unrecognized/data/.test"
+grep -q 'update.sh is missing' "$TEST_DIR/output"
 
 echo "Docker maintenance tests passed."

@@ -113,6 +113,9 @@ docker logs -f maicro
 docker rm -f maicro
 ```
 
+Choosing to remove persisted data also deletes the data directory and its maintenance scripts.
+The Docker image is not removed.
+
 Windows PowerShell:
 
 ```powershell

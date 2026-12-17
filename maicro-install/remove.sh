@@ -43,12 +43,25 @@ fi
 
 case "$CONFIRM_DATA" in
     y|Y|yes|YES)
-        echo "Removing persisted data..."
-        find "$DATA_DIR" -mindepth 1 -maxdepth 1 \
-            ! -name "update.sh" \
-            ! -name "remove.sh" \
-            -exec rm -rf {} +
-        echo "OK: Persisted data removed."
+        case "$DATA_DIR" in
+            /|"$HOME"|/home|/Users)
+                echo "ERROR: Refusing to remove unsafe directory: ${DATA_DIR}" >&2
+                exit 1
+                ;;
+            /home/*/*|/Users/*/*) ;;
+            /home/*|/Users/*)
+                echo "ERROR: Refusing to remove a home directory: ${DATA_DIR}" >&2
+                exit 1
+                ;;
+        esac
+        if [ ! -f "$DATA_DIR/update.sh" ]; then
+            echo "ERROR: Refusing to remove ${DATA_DIR}: update.sh is missing." >&2
+            exit 1
+        fi
+        echo "Removing persisted data and maintenance scripts..."
+        find "$DATA_DIR" -xdev -depth -mindepth 1 -delete
+        rmdir "$DATA_DIR"
+        echo "OK: Persisted data directory removed."
         ;;
     *)
         echo "Data kept at: ${DATA_DIR}"
