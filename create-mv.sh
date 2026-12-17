@@ -134,6 +134,11 @@ configure_openrouter() {
 main() {
   require_cmd curl
   require_cmd awk
+  # Login shells can omit the Deno installation from the container's PATH.
+  if ! command -v deno >/dev/null 2>&1 && [[ -x "${HOME}/.deno/bin/deno" ]]; then
+    PATH="${HOME}/.deno/bin:${PATH}"
+    export PATH
+  fi
   require_cmd deno
   resolve_mc_cmd
 

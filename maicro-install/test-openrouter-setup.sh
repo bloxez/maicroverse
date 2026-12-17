@@ -2,7 +2,7 @@
 set -eu
 
 TEST_DIR=$(mktemp -d)
-trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/maicro-cli" "$TEST_DIR/actions" "$TEST_DIR/key" "$TEST_DIR/output" "$TEST_DIR/cli-config.json" "$TEST_DIR/install/update.sh" "$TEST_DIR/install/remove.sh" "$TEST_DIR/install/docker-maintenance.sh" "$TEST_DIR/install/config/config.platform.json" "$TEST_DIR/without-key/update.sh" "$TEST_DIR/without-key/remove.sh" "$TEST_DIR/without-key/docker-maintenance.sh" "$TEST_DIR/without-key/config/config.platform.json"; rmdir "$TEST_DIR/install/config" "$TEST_DIR/install/data" "$TEST_DIR/install" "$TEST_DIR/without-key/config" "$TEST_DIR/without-key/data" "$TEST_DIR/without-key" "$TEST_DIR" 2>/dev/null || true' EXIT
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/maicro-cli" "$TEST_DIR/actions" "$TEST_DIR/key" "$TEST_DIR/output" "$TEST_DIR/cli-config.json" "$TEST_DIR/home/.deno/bin/deno" "$TEST_DIR/install/update.sh" "$TEST_DIR/install/remove.sh" "$TEST_DIR/install/docker-maintenance.sh" "$TEST_DIR/install/config/config.platform.json" "$TEST_DIR/without-key/update.sh" "$TEST_DIR/without-key/remove.sh" "$TEST_DIR/without-key/docker-maintenance.sh" "$TEST_DIR/without-key/config/config.platform.json"; rmdir "$TEST_DIR/home/.deno/bin" "$TEST_DIR/home/.deno" "$TEST_DIR/home" "$TEST_DIR/install/config" "$TEST_DIR/install/data" "$TEST_DIR/install" "$TEST_DIR/without-key/config" "$TEST_DIR/without-key/data" "$TEST_DIR/without-key" "$TEST_DIR" 2>/dev/null || true' EXIT
 INSTALLER_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 SETUP="$INSTALLER_DIR/../create-mv.sh"
 export TEST_DIR SETUP
@@ -107,6 +107,12 @@ if grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY"' "$TEST_DIR/actions"; then
     exit 1
 fi
 grep -q 'No OPENROUTER_API_KEY' "$TEST_DIR/output"
+
+mkdir -p "$TEST_DIR/home/.deno/bin"
+ln -s "$(command -v deno)" "$TEST_DIR/home/.deno/bin/deno"
+env -u OPENROUTER_API_KEY HOME="$TEST_DIR/home" PATH="$TEST_DIR:/usr/bin:/bin" \
+    ROOT_INSTANCE=root ROOT_KEY=test bash "$SETUP" > "$TEST_DIR/output"
+grep -q "Instance 'maicroverse' is ready" "$TEST_DIR/output"
 
 printf '%s\n' '{"baseUrl":"http://example.test","instance_keys":{"other":"keep"}}' > "$TEST_DIR/cli-config.json"
 env -u OPENROUTER_API_KEY MAICRO_CLI_CONFIG="$TEST_DIR/cli-config.json" \
