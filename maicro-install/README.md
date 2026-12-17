@@ -1,6 +1,6 @@
 # mAIcro
 
-mAIcro:G2A - Gateway to APPS. Use rapid prototyping to explore your idea, manage data, integrate with external systems and use AI.
+Learn to build with AI, create prototypes and explore your ideas all in your own local environment.
 
 ## Prerequisites
 

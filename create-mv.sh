@@ -9,9 +9,6 @@ COURSES_URL="${REPO_URL}/tree/${REPO_BRANCH}/courses"
 EXTENSIONS_URL="${REPO_URL}/tree/${REPO_BRANCH}/extensions"
 FILE_STORAGE_URL="${REPO_URL}/tree/${REPO_BRANCH}/file_storage"
 
-MAICRO_CLI_CONFIG="${MAICRO_CLI_CONFIG:-/tmp/maicro-cli.config.json}"
-export MAICRO_CLI_CONFIG
-
 log() {
   printf "[create-mv] %s\n" "$*"
 }
@@ -137,10 +134,42 @@ configure_openrouter() {
 main() {
   require_cmd curl
   require_cmd awk
+  require_cmd deno
   resolve_mc_cmd
 
   : "${ROOT_INSTANCE:?ROOT_INSTANCE is required in this runtime}"
   : "${ROOT_KEY:?ROOT_KEY is required in this runtime}"
+
+  if [[ -z "${MAICRO_CLI_CONFIG:-}" ]]; then
+    cli_config_dir="$(mktemp -d)"
+    MAICRO_CLI_CONFIG="${cli_config_dir}/maicro-cli.config.json"
+    trap 'rm -f -- "${MAICRO_CLI_CONFIG}"; rmdir -- "${cli_config_dir}"' EXIT
+  fi
+  export MAICRO_CLI_CONFIG
+
+  deno eval '
+    const path = Deno.env.get("MAICRO_CLI_CONFIG")!;
+    let config: Record<string, unknown> = {};
+    try {
+      const info = Deno.lstatSync(path);
+      if (!info.isFile) throw new Error("CLI config must be a regular file");
+      Deno.chmodSync(path, 0o600);
+      const parsed = JSON.parse(Deno.readTextFileSync(path));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("CLI config must be a JSON object");
+      }
+      config = parsed;
+    } catch (error) {
+      if (!(error instanceof Deno.errors.NotFound)) throw error;
+    }
+    const keys = config.instance_keys === undefined ? {} : config.instance_keys;
+    if (!keys || typeof keys !== "object" || Array.isArray(keys) ||
+        Object.values(keys).some((key) => typeof key !== "string")) {
+      throw new Error("CLI config instance_keys must be an object of strings");
+    }
+    config.instance_keys = { ...keys, [Deno.env.get("ROOT_INSTANCE")!.trim()]: Deno.env.get("ROOT_KEY")! };
+    Deno.writeTextFileSync(path, JSON.stringify(config, null, 2) + "\n", { mode: 0o600 });
+  '
 
   log "Using CLI command: ${MC[*]}"
 

@@ -31,7 +31,7 @@ echo "  |_| |_| |_/_/  \_\___|\___||_|   \___/"
 echo ""
 printf "${NC}"
 echo ""
-echo "  mAIcro:G2A - Gateway to APPS"
+echo "  https://maicro.app | Learn more about mAIcro"
 echo ""
 
 # Parse arguments

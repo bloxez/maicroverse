@@ -24,9 +24,7 @@ $MaintenanceUrl = if ($env:MAICRO_MAINTENANCE_URL) {
 }
 
 Write-Host ""
-Write-Host "  mAIcro:G2A - Gateway to APPS" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "  GraphQL-first rapid prototyping platform" -ForegroundColor White
+Write-Host "  https://maicro.app | Learn more about mAIcro" -ForegroundColor Cyan
 Write-Host ""
 
 # Install Docker Desktop if not present

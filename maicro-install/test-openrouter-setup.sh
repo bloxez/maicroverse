@@ -2,7 +2,7 @@
 set -eu
 
 TEST_DIR=$(mktemp -d)
-trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/maicro-cli" "$TEST_DIR/actions" "$TEST_DIR/key" "$TEST_DIR/output" "$TEST_DIR/install/update.sh" "$TEST_DIR/install/remove.sh" "$TEST_DIR/install/docker-maintenance.sh" "$TEST_DIR/install/config/config.platform.json" "$TEST_DIR/without-key/update.sh" "$TEST_DIR/without-key/remove.sh" "$TEST_DIR/without-key/docker-maintenance.sh" "$TEST_DIR/without-key/config/config.platform.json"; rmdir "$TEST_DIR/install/config" "$TEST_DIR/install/data" "$TEST_DIR/install" "$TEST_DIR/without-key/config" "$TEST_DIR/without-key/data" "$TEST_DIR/without-key" "$TEST_DIR" 2>/dev/null || true' EXIT
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/maicro-cli" "$TEST_DIR/actions" "$TEST_DIR/key" "$TEST_DIR/output" "$TEST_DIR/cli-config.json" "$TEST_DIR/install/update.sh" "$TEST_DIR/install/remove.sh" "$TEST_DIR/install/docker-maintenance.sh" "$TEST_DIR/install/config/config.platform.json" "$TEST_DIR/without-key/update.sh" "$TEST_DIR/without-key/remove.sh" "$TEST_DIR/without-key/docker-maintenance.sh" "$TEST_DIR/without-key/config/config.platform.json"; rmdir "$TEST_DIR/install/config" "$TEST_DIR/install/data" "$TEST_DIR/install" "$TEST_DIR/without-key/config" "$TEST_DIR/without-key/data" "$TEST_DIR/without-key" "$TEST_DIR" 2>/dev/null || true' EXIT
 INSTALLER_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 SETUP="$INSTALLER_DIR/../create-mv.sh"
 export TEST_DIR SETUP
@@ -44,6 +44,18 @@ fi
 EOF
 cat > "$TEST_DIR/maicro-cli" <<'EOF'
 #!/bin/sh
+set -e
+case "$1 $2" in
+    "project create"|"project set-key")
+        deno eval '
+            const config = JSON.parse(Deno.readTextFileSync(Deno.env.get("MAICRO_CLI_CONFIG")));
+            if (config.instance_keys[Deno.env.get("ROOT_INSTANCE").trim()] !== Deno.env.get("ROOT_KEY")) {
+                throw new Error("Missing root credential");
+            }
+        '
+        printf 'config %s\n' "$MAICRO_CLI_CONFIG" >> "$TEST_DIR/actions"
+        ;;
+esac
 printf '%s\n' "$*" >> "$TEST_DIR/actions"
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$TEST_DIR/sleep"
@@ -74,6 +86,9 @@ awk '
     }
 ' "$TEST_DIR/output"
 grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY", value: "", service: "OpenRouter", description: "AI models", useEnvironment: true)' "$TEST_DIR/actions"
+config_path=$(awk '/^config / { print $2; exit }' "$TEST_DIR/actions")
+test -n "$config_path"
+test ! -e "$config_path"
 if grep -q 'synthetic-openrouter-key' "$TEST_DIR/actions"; then
     echo "The API key appeared in a Docker or GraphQL argument." >&2
     exit 1
@@ -92,5 +107,29 @@ if grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY"' "$TEST_DIR/actions"; then
     exit 1
 fi
 grep -q 'No OPENROUTER_API_KEY' "$TEST_DIR/output"
+
+printf '%s\n' '{"baseUrl":"http://example.test","instance_keys":{"other":"keep"}}' > "$TEST_DIR/cli-config.json"
+env -u OPENROUTER_API_KEY MAICRO_CLI_CONFIG="$TEST_DIR/cli-config.json" \
+    ROOT_INSTANCE=custom-root ROOT_KEY='synthetic "root" \ key' \
+    bash "$SETUP" > "$TEST_DIR/output"
+MAICRO_CLI_CONFIG="$TEST_DIR/cli-config.json" deno eval '
+    const config = JSON.parse(Deno.readTextFileSync(Deno.env.get("MAICRO_CLI_CONFIG")));
+    if (config.baseUrl !== "http://example.test" || config.instance_keys.other !== "keep" ||
+        config.instance_keys["custom-root"] !== `synthetic "root" \\ key`) {
+        throw new Error("Custom CLI config or root credential was not preserved");
+    }
+    if ((Deno.statSync(Deno.env.get("MAICRO_CLI_CONFIG")).mode & 0o777) !== 0o600) {
+        throw new Error("CLI config permissions are not private");
+    }
+'
+
+printf '%s\n' '{"instance_keys":null}' > "$TEST_DIR/cli-config.json"
+if MAICRO_CLI_CONFIG="$TEST_DIR/cli-config.json" ROOT_INSTANCE=root ROOT_KEY=test \
+    bash "$SETUP" > "$TEST_DIR/output" 2>&1; then
+    echo "Setup accepted an invalid CLI config." >&2
+    exit 1
+fi
+grep -q 'instance_keys must be an object of strings' "$TEST_DIR/output"
+test "$(cat "$TEST_DIR/cli-config.json")" = '{"instance_keys":null}'
 
 echo "OpenRouter installer tests passed."
