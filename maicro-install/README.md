@@ -58,7 +58,10 @@ The script:
 1. Pulls the mAIcro Docker image
 2. Creates a data directory (default: `~/maicro-data` or `%USERPROFILE%\maicro-data`)
 3. Starts the container with persistent storage
-4. Optionally creates the mAIcroverse learning instance and registers an environment-backed OpenRouter API key
+4. Creates the `maicro` practice instance
+5. Optionally creates the mAIcroverse learning instance and registers an environment-backed OpenRouter API key
+
+New instances have descriptions explaining their purpose. Existing instance descriptions are preserved.
 
 The installer and generated update script warn when a visible data or Docker
 filesystem is at least 80% full. Docker Desktop or a remote Docker daemon may

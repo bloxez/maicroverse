@@ -56,6 +56,8 @@ ensure_project() {
 
   if [[ ${create_rc} -eq 0 ]]; then
     log "Created instance '${INSTANCE_ID}'."
+    mc_run gql run --project "${ROOT_INSTANCE}" --gql \
+      'mutation { InstanceDescriptionSet(id: "maicroverse", description: "An expanding library of learning and training resources.") { id } }' >/dev/null
   elif printf '%s' "${create_output}" | grep -qiE "already exists|duplicate|exists"; then
     log "Instance '${INSTANCE_ID}' already exists. Continuing."
   else

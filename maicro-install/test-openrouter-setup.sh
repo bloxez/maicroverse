@@ -47,6 +47,10 @@ cat > "$TEST_DIR/maicro-cli" <<'EOF'
 set -e
 case "$1 $2" in
     "project create"|"project set-key")
+        if [ "$2" = "create" ] && [ "${EXISTING_INSTANCE:-}" = "1" ]; then
+            echo "Instance already exists" >&2
+            exit 1
+        fi
         deno eval '
             const config = JSON.parse(Deno.readTextFileSync(Deno.env.get("MAICRO_CLI_CONFIG")));
             if (config.instance_keys[Deno.env.get("ROOT_INSTANCE").trim()] !== Deno.env.get("ROOT_KEY")) {
@@ -86,6 +90,7 @@ awk '
     }
 ' "$TEST_DIR/output"
 grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY", value: "", service: "OpenRouter", description: "AI models", useEnvironment: true)' "$TEST_DIR/actions"
+grep -Fq 'gql run --project root --gql mutation { InstanceDescriptionSet(id: "maicroverse", description: "An expanding library of learning and training resources.") { id } }' "$TEST_DIR/actions"
 config_path=$(awk '/^config / { print $2; exit }' "$TEST_DIR/actions")
 test -n "$config_path"
 test ! -e "$config_path"
@@ -113,6 +118,13 @@ ln -s "$(command -v deno)" "$TEST_DIR/home/.deno/bin/deno"
 env -u OPENROUTER_API_KEY HOME="$TEST_DIR/home" PATH="$TEST_DIR:/usr/bin:/bin" \
     ROOT_INSTANCE=root ROOT_KEY=test bash "$SETUP" > "$TEST_DIR/output"
 grep -q "Instance 'maicroverse' is ready" "$TEST_DIR/output"
+
+: > "$TEST_DIR/actions"
+EXISTING_INSTANCE=1 ROOT_INSTANCE=root ROOT_KEY=test bash "$SETUP" > "$TEST_DIR/output"
+if grep -q 'InstanceDescriptionSet' "$TEST_DIR/actions"; then
+    echo "Setup overwrote the description of an existing instance." >&2
+    exit 1
+fi
 
 printf '%s\n' '{"baseUrl":"http://example.test","instance_keys":{"other":"keep"}}' > "$TEST_DIR/cli-config.json"
 env -u OPENROUTER_API_KEY MAICRO_CLI_CONFIG="$TEST_DIR/cli-config.json" \
