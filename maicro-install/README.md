@@ -171,7 +171,7 @@ $env:MAICRO_PORT = "8080"
 irm https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/run.ps1 | iex
 ```
 
-If you choose to create the learning instance and no OpenRouter key is already set, the installer offers a hidden, optional prompt before starting the container. The key stays in the container environment; the instance stores only its environment-backed reference. Docker administrators can inspect container environment variables, so protect access to the Docker daemon.
+If you choose to create the learning instance and no OpenRouter key is already set, the installer offers a hidden, optional prompt before starting the container. After you press Enter, it confirms whether a value was received; it does not validate the key. The key stays in the container environment; the instance stores only its environment-backed reference. Docker administrators can inspect container environment variables, so protect access to the Docker daemon.
 
 The generated update script preserves the key from the existing container unless `OPENROUTER_API_KEY` is supplied in the update process environment. To change it, set that variable and run the update script; it recreates the container even if the image is unchanged. Re-run the installer to receive the updated maintenance script. If the learning instance was created without a key, run the setup command again after configuring the container environment to register the reference.
 

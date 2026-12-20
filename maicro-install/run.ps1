@@ -375,6 +375,11 @@ if (([string]::IsNullOrWhiteSpace($createMv) -or $createMv -in @("y", "Y", "yes"
         [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($openRouterKeyPointer)
         $openRouterSecureKey.Dispose()
     }
+    if ($env:OPENROUTER_API_KEY) {
+        Write-Host "OPENROUTER_API_KEY received (not validated)."
+    } else {
+        Write-Host "No OPENROUTER_API_KEY entered; continuing without it."
+    }
 }
 
 if ($existing) {

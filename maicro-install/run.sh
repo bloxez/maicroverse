@@ -371,6 +371,11 @@ if ( : < /dev/tty ) 2>/dev/null; then
                 stty echo < /dev/tty
                 trap - 0 1 2 3 15
                 printf "\n" > /dev/tty
+                if [ -n "$OPENROUTER_API_KEY" ]; then
+                    printf "OPENROUTER_API_KEY received (not validated).\n" > /dev/tty
+                else
+                    printf "No OPENROUTER_API_KEY entered; continuing without it.\n" > /dev/tty
+                fi
             fi
             ;;
     esac

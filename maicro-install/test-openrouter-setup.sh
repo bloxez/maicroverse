@@ -73,6 +73,11 @@ chmod +x "$TEST_DIR/docker" "$TEST_DIR/curl" "$TEST_DIR/maicro-cli" "$TEST_DIR/s
 ) | env -u OPENROUTER_API_KEY ROOT_INSTANCE=root ROOT_KEY=test \
     script -q -e -c "sh '$INSTALLER_DIR/run.sh' '$TEST_DIR/install'" /dev/null > "$TEST_DIR/output"
 test "$(cat "$TEST_DIR/key")" = "synthetic-openrouter-key"
+grep -Fq 'OPENROUTER_API_KEY received (not validated).' "$TEST_DIR/output"
+if grep -Fq 'synthetic-openrouter-key' "$TEST_DIR/output"; then
+    echo "The API key appeared in installer output." >&2
+    exit 1
+fi
 awk '
     /^  HTTP:/ { section = "http"; http = NR }
     /^  HTTPS:/ { section = "https"; https = NR }
@@ -107,6 +112,11 @@ fi
 ) | env -u OPENROUTER_API_KEY ROOT_INSTANCE=root ROOT_KEY=test \
     script -q -e -c "sh '$INSTALLER_DIR/run.sh' '$TEST_DIR/without-key'" /dev/null > "$TEST_DIR/output"
 test ! -s "$TEST_DIR/key"
+grep -Fq 'No OPENROUTER_API_KEY entered; continuing without it.' "$TEST_DIR/output"
+if grep -Fq 'OPENROUTER_API_KEY received (not validated).' "$TEST_DIR/output"; then
+    echo "The installer confirmed an empty API key." >&2
+    exit 1
+fi
 if grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY"' "$TEST_DIR/actions"; then
     echo "A key was registered when the environment variable was absent." >&2
     exit 1
