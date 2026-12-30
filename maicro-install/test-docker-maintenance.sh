@@ -101,6 +101,14 @@ if grep -q '^image rm' "$TEST_DIR/actions"; then
 fi
 
 rm "$TEST_DIR/actions"
+(unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh" -y) </dev/null > "$TEST_DIR/output" 2>&1
+test "$(grep -c '^image rm' "$TEST_DIR/actions")" -eq 4
+if grep '^image rm' "$TEST_DIR/actions" | grep -vE 'maicro-backup-2026010(1|2)000000-'; then
+    echo "Updater removed an image outside the eligible backups." >&2
+    exit 1
+fi
+
+rm "$TEST_DIR/actions"
 TEST_NEW_DIGEST=sha256:aaaaaaaaaaaa0000 OPENROUTER_API_KEY=synthetic-replacement \
     sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1
 grep -q '^run -d' "$TEST_DIR/actions"

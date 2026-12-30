@@ -181,6 +181,16 @@ CONFIG_PATH="${DATA_DIR}/config/config.platform.json"
 CONFIG_TEMPLATE_URL="${MAICRO_CONFIG_TEMPLATE_URL:-https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/config.platform.json}"
 MAINTENANCE_URL="${MAICRO_MAINTENANCE_URL:-https://raw.githubusercontent.com/bloxez/maicroverse/main/maicro-install/docker-maintenance.sh}"
 
+# Parse flags before checking for old images.
+FORCE_CONFIG=0
+CLEANUP_ANSWER=""
+for arg in "$@"; do
+    case "$arg" in
+        -f|--force) FORCE_CONFIG=1 ;;
+        -y|--yes) CLEANUP_ANSWER=yes ;;
+    esac
+done
+
 if [ ! -f "${DATA_DIR}/docker-maintenance.sh" ]; then
     if ! curl -fsSL "$MAINTENANCE_URL" -o "${DATA_DIR}/docker-maintenance.sh.tmp"; then
         rm -f "${DATA_DIR}/docker-maintenance.sh.tmp"
@@ -191,15 +201,7 @@ if [ ! -f "${DATA_DIR}/docker-maintenance.sh" ]; then
 fi
 . "${DATA_DIR}/docker-maintenance.sh"
 check_storage
-offer_image_cleanup
-
-# Parse flags
-FORCE_CONFIG=0
-for arg in "$@"; do
-    case "$arg" in
-        -f|--force) FORCE_CONFIG=1 ;;
-    esac
-done
+offer_image_cleanup "$CLEANUP_ANSWER"
 
 echo "Checking for updates..."
 
@@ -316,7 +318,7 @@ if [ "$READY" -eq 1 ]; then
     echo "Canvas: http://localhost:${PORT}/canvas"
     echo "Canvas credentials: docker exec ${CONTAINER_NAME} canvas-credentials"
     echo "mAIcro HTTPS: https://localhost:${HTTPS_PORT}/ide"
-    offer_image_cleanup
+    offer_image_cleanup "$CLEANUP_ANSWER"
     check_storage
 else
     echo "ERROR: Failed to start updated container"

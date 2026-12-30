@@ -74,6 +74,8 @@ update offers to remove older backup tags while keeping the two newest images.
 Non-interactive runs keep all backups. Only these explicitly managed tags are
 eligible; older untagged images from before this feature and other Docker
 images are not removed. PostgreSQL and project data are never removed.
+To automatically confirm removal, including in non-interactive runs, use
+`~/maicro-data/update.sh -y` (or `--yes`).
 
 Existing installations need to rerun the installer to receive the updated
 maintenance scripts. The installer preserves the data directory.

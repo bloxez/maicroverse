@@ -62,14 +62,18 @@ offer_image_cleanup() {
     [ -n "$old_tags" ] || return 0
 
     echo "Older mAIcro image backups are available for removal; the two newest backups will be kept."
-    if [ ! -t 1 ] || [ ! -r /dev/tty ]; then
-        echo "No interactive terminal; keeping all image backups."
-        return 0
-    fi
-    printf 'Remove older mAIcro image versions? [Y/n]: ' > /dev/tty
-    if ! read -r cleanup_answer < /dev/tty; then
-        echo "WARNING: Could not read confirmation; keeping image backups." >&2
-        return 0
+    if [ "${1:-}" = "yes" ]; then
+        cleanup_answer=yes
+    else
+        if [ ! -t 1 ] || [ ! -r /dev/tty ]; then
+            echo "No interactive terminal; keeping all image backups."
+            return 0
+        fi
+        printf 'Remove older mAIcro image versions? [Y/n]: ' > /dev/tty
+        if ! read -r cleanup_answer < /dev/tty; then
+            echo "WARNING: Could not read confirmation; keeping image backups." >&2
+            return 0
+        fi
     fi
     case "$cleanup_answer" in
         ""|y|Y|yes|YES)
