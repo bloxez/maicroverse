@@ -129,7 +129,9 @@ if [ "$READY" -eq 1 ]; then
     echo "mAIcro: http://localhost:${PORT}/ide"
     echo "Canvas: http://localhost:${PORT}/canvas"
     echo "Canvas credentials: docker exec ${CONTAINER_NAME} canvas-credentials"
-    echo "mAIcro HTTPS: https://localhost:${HTTPS_PORT}/ide"
+    HTTPS_DISPLAY_PORT=""
+    [ "$HTTPS_PORT" = 443 ] || HTTPS_DISPLAY_PORT=":${HTTPS_PORT}"
+    echo "mAIcro HTTPS: https://localhost${HTTPS_DISPLAY_PORT}/ide"
     offer_image_cleanup "$CLEANUP_ANSWER"
     check_storage
 else

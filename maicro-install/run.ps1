@@ -475,7 +475,7 @@ if ($running) {
         docker exec -i $ContainerName bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh -o /tmp/create-mv.sh && bash /tmp/create-mv.sh'
         if ($LASTEXITCODE -ne 0) { throw "mAIcroverse setup failed." }
     } else {
-        Write-Host "Skipped. You can create one later with:"
+        Write-Host "mAIcroverse instance setup skipped. You can create one later with:"
         Write-Host "  docker exec -it maicro bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh | bash'" -ForegroundColor Yellow
     }
 } else {

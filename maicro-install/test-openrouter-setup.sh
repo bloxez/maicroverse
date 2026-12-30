@@ -85,8 +85,8 @@ awk '
     /http:\/\/localhost:4321\/ide/ && section == "http" { http_ide++ }
     /http:\/\/localhost:4321\/canvas/ && section == "http" { http_canvas++ }
     /http:\/\/localhost:4321\/graphql/ && section == "http" { http_graphql++ }
-    /https:\/\/localhost:443\/ide/ && section == "https" { https_ide++ }
-    /https:\/\/localhost:443\/graphql/ && section == "https" { https_graphql++ }
+    /https:\/\/localhost\/ide/ && section == "https" { https_ide++ }
+    /https:\/\/localhost\/graphql/ && section == "https" { https_graphql++ }
     /^  Accounts:/ && section == "commands" && /docker exec maicro canvas-credentials/ { accounts = NR }
     /^  Update:/ && section == "commands" { update = NR }
     END {
@@ -122,6 +122,13 @@ if grep -q 'SecretUpdate(key: "OPENROUTER_API_KEY"' "$TEST_DIR/actions"; then
     exit 1
 fi
 grep -q 'No OPENROUTER_API_KEY' "$TEST_DIR/output"
+
+: > "$TEST_DIR/actions"
+MAICRO_HTTPS_PORT=8443 sh "$INSTALLER_DIR/run.sh" "$TEST_DIR/without-key" </dev/null > "$TEST_DIR/output"
+grep -Fq 'mAIcroverse instance setup skipped. You can create one later with:' "$TEST_DIR/output"
+grep -Fq 'https://localhost:8443/ide' "$TEST_DIR/output"
+grep -Fq 'https://localhost:8443/graphql' "$TEST_DIR/output"
+grep -Fq -- '-p 8443:443' "$TEST_DIR/actions"
 
 mkdir -p "$TEST_DIR/home/.deno/bin"
 ln -s "$(command -v deno)" "$TEST_DIR/home/.deno/bin/deno"

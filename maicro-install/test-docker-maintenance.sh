@@ -112,6 +112,8 @@ sed -n '/^cat > "\${DATA_DIR}\/update.sh" << .EOF./,/^EOF$/p' "$INSTALLER_DIR/ru
     sed '1d;$d' > "$TEST_DIR/update.sh"
 (unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh") </dev/null > "$TEST_DIR/output" 2>&1
 grep -q 'OK: Update complete!' "$TEST_DIR/output"
+grep -Fq 'mAIcro HTTPS: https://localhost/ide' "$TEST_DIR/output"
+grep -Fq -- '-p 443:443' "$TEST_DIR/actions"
 grep -q 'Canvas credentials: docker exec maicro canvas-credentials' "$TEST_DIR/output"
 grep -q '80% full' "$TEST_DIR/output"
 grep -q 'image tag sha256:aaaaaaaaaaaa0000' "$TEST_DIR/actions"
@@ -129,9 +131,11 @@ fi
 rm "$TEST_DIR/actions"
 printf '\necho "Refreshed updater ran"\n' >> "$TEST_DIR/remote-updater.sh"
 printf '\necho "Refreshed maintenance loaded"\n' >> "$TEST_DIR/remote-maintenance.sh"
-(unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh" -y) </dev/null > "$TEST_DIR/output" 2>&1
+(unset OPENROUTER_API_KEY; MAICRO_HTTPS_PORT=8443 sh "$TEST_DIR/update.sh" -y) </dev/null > "$TEST_DIR/output" 2>&1
 grep -q 'Refreshed updater ran' "$TEST_DIR/output"
 grep -q 'Refreshed maintenance loaded' "$TEST_DIR/output"
+grep -Fq 'mAIcro HTTPS: https://localhost:8443/ide' "$TEST_DIR/output"
+grep -Fq -- '-p 8443:443' "$TEST_DIR/actions"
 test "$(grep -c '^updater$' "$TEST_DIR/downloads")" -eq 2
 test "$(grep -c '^maintenance$' "$TEST_DIR/downloads")" -eq 2
 test "$(grep -c '^image rm' "$TEST_DIR/actions")" -eq 4

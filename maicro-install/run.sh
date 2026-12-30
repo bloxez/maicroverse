@@ -312,9 +312,11 @@ if [ "$READY" -eq 1 ]; then
     printf "    Canvas:   ${CYAN}http://localhost:${PORT}/canvas${NC}\n"
     printf "    GraphQL:  ${CYAN}http://localhost:${PORT}/graphql${NC}\n"
     echo ""
+    HTTPS_DISPLAY_PORT=""
+    [ "$HTTPS_PORT" = 443 ] || HTTPS_DISPLAY_PORT=":${HTTPS_PORT}"
     echo "  HTTPS:"
-    printf "    IDE:      ${CYAN}https://localhost:${HTTPS_PORT}/ide${NC}\n"
-    printf "    GraphQL:  ${CYAN}https://localhost:${HTTPS_PORT}/graphql${NC}\n"
+    printf "    IDE:      ${CYAN}https://localhost%s/ide${NC}\n" "$HTTPS_DISPLAY_PORT"
+    printf "    GraphQL:  ${CYAN}https://localhost%s/graphql${NC}\n" "$HTTPS_DISPLAY_PORT"
     echo ""
     echo "  Data:     ${DATA_DIR}"
     echo "  DB Data:  ${APP_DATA_DIR}"
@@ -334,7 +336,7 @@ if [ "$READY" -eq 1 ]; then
             docker exec -i "$CONTAINER_NAME" bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh -o /tmp/create-mv.sh && bash /tmp/create-mv.sh'
             ;;
         *)
-            echo "Skipped. You can create one later with:"
+            echo "mAIcroverse instance setup skipped. You can create one later with:"
             printf "  ${YELLOW}docker exec -it maicro bash -lc 'curl -fsSL https://raw.githubusercontent.com/bloxez/maicroverse/main/create-mv.sh | bash'${NC}\n"
             ;;
     esac
