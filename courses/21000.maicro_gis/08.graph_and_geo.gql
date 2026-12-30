@@ -1,0 +1,82 @@
+#!maicro
+#---
+# title: Combine Graph Relationships and GIS
+# description: Traverse connected Person nodes with AGE, then filter their relational GIS locations to find nearby and distant connections.
+# difficulty: intermediate
+# estimated_time: 3m
+# tags:
+#   - gis
+#   - graph
+#   - graphql
+#   - relationships
+#---
+
+###> FIND RESIDENTS RELATED TO ALEX
+#{
+# ## Traverse the Relationship Graph
+# DbCypherQuery returns a single map column containing each related person's
+# synchronized ID and name. Graph identity and edges are held in AGE;
+# coordinates remain in the relational GIS table.
+#}
+#"
+# First discover who is connected to Alex, regardless of where they are.
+#"
+query RelatedResidents {
+  DbCypherQuery(
+    graph: "maicro_gis_demo"
+    cypher: "MATCH (a:Person {table: 'gis_residents', name: 'Alex Rivera'})-[edge]-(r:Person) RETURN {resident_id: r.id, name: r.name}"
+  ) {
+    data
+    columns
+    rowCount
+  }
+}
+
+###> FILTER CONNECTED RESIDENTS BY LOCATION
+#{
+# ## Join Graph Results to GIS by ID
+# The clean setup assigns Alex=1, Blair=2, Casey=3, and Drew=4. These are the
+# related IDs returned above. Adding gis_resident_id to the spatial where clause
+# asks PostGIS only about connected people: Blair and Drew are nearby, Casey
+# is farther than one kilometre.
+#}
+#"
+# The same relationships now gain geographic meaning: which connected people can Alex reach nearby?
+#"
+query RelatedResidentsByDistance {
+  nearbyRelated: gis_resident_locations(where: {
+    AND: [
+      { gis_resident_id: { in: ["2", "3", "4"] } }
+      {
+        location: {
+          dWithin: {
+            geography: { type: "Point", coordinates: [0, 0] }
+            distanceMeters: 1000
+          }
+        }
+      }
+    ]
+  }) {
+    site_name
+    gis_resident { id name }
+    spatial_distance
+  }
+
+  distantRelated: gis_resident_locations(where: {
+    AND: [
+      { gis_resident_id: { in: ["2", "3", "4"] } }
+      {
+        location: {
+          notDWithin: {
+            geography: { type: "Point", coordinates: [0, 0] }
+            distanceMeters: 1000
+          }
+        }
+      }
+    ]
+  }) {
+    site_name
+    gis_resident { id name }
+    spatial_distance
+  }
+}

@@ -1,0 +1,116 @@
+#!maicro
+#---
+# title: mAIcro-GIS Full Setup
+# description: Rebuild the course-owned spatial tables and graph, seed sample residents, then run spatial and graph-plus-GIS demonstrations.
+# intent: Demonstrate PostGIS as a first-class part of generated mAIcro GraphQL, and combine location filters with graph relationships.
+# difficulty: beginner
+# estimated_time: 12m
+# tags:
+#   - gis
+#   - postgis
+#   - graphql
+#   - graph
+#---
+
+###> RESET COURSE RESOURCES
+#{
+# ## Reset the Demo
+# Removes only the two mAIcro-GIS tables and its named graph. Other tables,
+# graphs, and file-storage content are not touched.
+#}
+#"
+# First we restore a clean copy of the GIS demo without disturbing other Instance data.
+#"
+mutation Reset {
+  DbExecute(path: "./02.reset.gql") { success message result }
+}
+
+###> CREATE GIS SCHEMA
+#{
+# ## Generate the Spatial API
+# Adds Geography (WGS84) and Geometry (SRID 3857) columns. DbReload publishes
+# the resulting GIS-tagged GraphQL types, filters, mutations, and resolvers.
+#}
+#"
+# Next we define people and their locations, then reload the schema so GraphQL can use the new fields.
+#"
+mutation CreateSchema {
+  DbExecute(path: "./03.create_schema.gql") { success message result }
+}
+
+###> PREPARE THE RELATIONSHIP GRAPH
+#{
+# ## Connect Relational Rows to AGE
+# Enables Apache AGE, creates the course graph, and installs automatic
+# graph-node synchronization on the non-spatial resident table.
+#}
+#"
+# We keep location geometry in the GIS table and sync resident identity into the graph.
+#"
+mutation GraphSetup {
+  DbExecute(path: "./04.graph_setup.gql") { success message result }
+}
+
+###> SEED SAMPLE RESIDENTS
+#{
+# ## Create Spatial Sample Data
+# Inserts four residents and one location per resident. Input GeoJSON uses
+# WGS84 coordinates; the configured Geometry column is transformed to SRID 3857.
+#}
+#"
+# The sample places Blair and Drew near Alex, while Casey is several kilometres away.
+#"
+mutation SeedData {
+  DbExecute(path: "./05.seed_data.gql") { success message result }
+}
+
+###> ADD GRAPH RELATIONSHIPS
+#{
+# ## Model Social Connections
+# Creates KNOWS and MENTORS edges between automatically synchronized Person
+# nodes. These relationships are graph data; they do not duplicate coordinates.
+#}
+#"
+# Now the graph can tell us who is related to Alex; spatial filters will tell us how far they are.
+#"
+mutation AddRelationships {
+  DbExecute(path: "./06.relationships.gql") { success message result }
+}
+
+###> RUN SPATIAL QUERIES
+#{
+# ## Explore Geography and Geometry
+# Shows meter-based Geography and coordinate-unit Geometry filters, plus
+# distance projection and nearest/farthest ordering.
+#}
+#"
+# We will first ask PostGIS purely spatial questions, then combine them with graph relationships.
+#"
+mutation SpatialQueries {
+  DbExecute(path: "./07.spatial_queries.gql") { success message result }
+}
+
+###> COMBINE GRAPH AND GIS
+#{
+# ## Find Nearby and Distant Connections
+# Uses AGE to find connected residents, then filters the location table by
+# their stable IDs and PostGIS distance predicates.
+#}
+#"
+# This is the cross-model payoff: discover relationships, then rank the people by where they are.
+#"
+mutation GraphAndGeo {
+  DbExecute(path: "./08.graph_and_geo.gql") { success message result }
+}
+
+###> VERIFY THE DEMO
+#{
+# ## Verify Generated APIs and Data
+# Confirms sample locations, their distance values, and relationship traversal.
+#}
+#"
+# Finally we check that both engines and the generated GraphQL API are ready to explore.
+#"
+mutation Verify {
+  DbExecute(path: "./09.verify.gql") { success message result }
+}

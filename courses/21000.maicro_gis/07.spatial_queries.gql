@@ -1,0 +1,85 @@
+#!maicro
+#---
+# title: Query mAIcro-GIS Locations
+# description: Explore Geography proximity in meters and projected Geometry proximity in coordinate units using the generated GraphQL API.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+#   - gis
+#   - postgis
+#   - graphql
+#---
+
+###> METER-BASED GEOGRAPHY SEARCH
+#{
+# ## Find Nearby Places
+# dWithin on Geography accepts a WGS84 GeoJSON origin and distanceMeters.
+# Results include spatial_distance in meters and default to nearest-first order.
+# The location filter can be combined with ordinary fields such as site_name.
+#}
+#"
+# Find all course locations within one kilometre of Alex's starting point.
+#"
+query NearbyByGeography {
+  gis_resident_locations(where: {
+    location: {
+      dWithin: {
+        geography: { type: "Point", coordinates: [0, 0] }
+        distanceMeters: 1000
+      }
+    }
+  }) {
+    site_name
+    gis_resident { id name role }
+    location
+    spatial_distance
+  }
+}
+
+###> PLANAR GEOMETRY SEARCH
+#{
+# ## Use a Projected Geometry
+# footprint is stored in SRID 3857. The API accepts WGS84 GeoJSON and
+# transforms it to the field SRID; distance is measured in that SRID's units.
+# For EPSG:3857, units are meters near the sample coordinates.
+#}
+#"
+# This query runs the same proximity question through Geometry rather than Geography.
+#"
+query NearbyByGeometry {
+  gis_resident_locations(where: {
+    footprint: {
+      dWithin: {
+        geometry: { type: "Point", coordinates: [0, 0] }
+        distance: 1000
+      }
+    }
+  }) {
+    site_name
+    footprint
+    spatial_distance
+  }
+}
+
+###> FARTHER THAN THE RADIUS
+#{
+# ## Invert the Spatial Predicate
+# notDWithin returns points outside the radius and defaults to farthest-first
+# ordering. Geography distances remain meter-based.
+#}
+#"
+# Now find locations more than one kilometre away and compare their distances.
+#"
+query OutsideOneKilometre {
+  gis_resident_locations(where: {
+    location: {
+      notDWithin: {
+        geography: { type: "Point", coordinates: [0, 0] }
+        distanceMeters: 1000
+      }
+    }
+  }) {
+    site_name
+    spatial_distance
+  }
+}

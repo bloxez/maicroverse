@@ -1,0 +1,35 @@
+#!maicro
+#---
+# title: Reset mAIcro-GIS Demo
+# description: Drop only the course-owned GIS tables and AGE graph so setup can be repeated without affecting other Instance data.
+# difficulty: beginner
+# estimated_time: 1m
+# tags:
+#   - gis
+#   - reset
+#---
+
+###> DROP COURSE TABLES AND GRAPH
+#{
+# ## Course-Scoped Reset
+# Drops gis_resident_locations and gis_residents (including their graph-sync
+# triggers) and then drops maicro_gis_demo if it exists. This is intentionally
+# narrower than DbFullReset or DbGraphReset.
+#}
+#"
+# We only remove resources created by this course; all unrelated project data is preserved.
+#"
+mutation ResetMaicroGis {
+  DropLocations: DbTableDelete(name: "gis_resident_locations")
+  DropResidents: DbTableDelete(name: "gis_residents")
+  DropGraph: DbDropGraph(name: "maicro_gis_demo", cascade: true, ifExists: true)
+}
+
+###> RELOAD AFTER RESET
+#{
+# ## Refresh the Generated Schema
+# Removes old generated table resolvers before the tables are recreated.
+#}
+mutation ReloadSchema {
+  DbReload
+}

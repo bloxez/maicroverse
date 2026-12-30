@@ -1,0 +1,67 @@
+#!maicro
+#---
+# title: Seed mAIcro-GIS Sample Residents
+# description: Insert four people and WGS84 locations used to compare nearby and distant graph relationships.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+#   - gis
+#   - data
+#   - seed
+#---
+
+###> INSERT PEOPLE
+#{
+# ## Relational People Records
+# The graph-sync trigger installed in the previous step mirrors each row as a
+# Person node. In a clean course reset, generated IDs are assigned in insertion
+# order: Alex 1, Blair 2, Casey 3, Drew 4.
+#}
+#"
+# We'll add four people first; their returned IDs are used to connect the location records.
+#"
+mutation SeedResidents {
+  alex: gis_residentAdd(data: { name: "Alex Rivera", role: "community organizer" }) { data { id name } }
+  blair: gis_residentAdd(data: { name: "Blair Chen", role: "paramedic" }) { data { id name } }
+  casey: gis_residentAdd(data: { name: "Casey Okafor", role: "researcher" }) { data { id name } }
+  drew: gis_residentAdd(data: { name: "Drew Patel", role: "volunteer" }) { data { id name } }
+}
+
+###> ADD LOCATION RECORDS
+#{
+# ## Geography and Geometry Inputs
+# GeoJSON coordinates are [longitude, latitude]. The Geography field stores
+# WGS84 and measures distance in meters. The Geometry field transforms these
+# inputs to SRID 3857 for planar analysis. The generated gis_resident field
+# exposes the related identity; the raw foreign key is accepted as input/filter
+# data but is intentionally represented as a relationship in output types.
+#}
+#"
+# Each location refers to the person created above, keeping the GIS layer normalized.
+#"
+mutation SeedResidentLocations {
+  alexLocation: gis_resident_locationAdd(data: {
+    gis_resident_id: "{{@@.alex.id}}"
+    site_name: "Alex - Central Square"
+    location: { type: "Point", coordinates: [0, 0] }
+    footprint: { type: "Point", coordinates: [0, 0] }
+  }) { data { id site_name gis_resident { id name } } }
+  blairLocation: gis_resident_locationAdd(data: {
+    gis_resident_id: "{{@@.blair.id}}"
+    site_name: "Blair - North Clinic"
+    location: { type: "Point", coordinates: [0.005, 0] }
+    footprint: { type: "Point", coordinates: [0.005, 0] }
+  }) { data { id site_name gis_resident { id name } } }
+  caseyLocation: gis_resident_locationAdd(data: {
+    gis_resident_id: "{{@@.casey.id}}"
+    site_name: "Casey - Field Station"
+    location: { type: "Point", coordinates: [0.05, 0] }
+    footprint: { type: "Point", coordinates: [0.05, 0] }
+  }) { data { id site_name gis_resident { id name } } }
+  drewLocation: gis_resident_locationAdd(data: {
+    gis_resident_id: "{{@@.drew.id}}"
+    site_name: "Drew - West Shelter"
+    location: { type: "Point", coordinates: [0.007, 0.001] }
+    footprint: { type: "Point", coordinates: [0.007, 0.001] }
+  }) { data { id site_name gis_resident { id name } } }
+}

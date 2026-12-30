@@ -1,0 +1,45 @@
+#!maicro
+#---
+# title: Create mAIcro-GIS Schema
+# description: Create resident identity and location tables with Geography and projected Geometry fields; then publish their generated GraphQL API.
+# difficulty: beginner
+# estimated_time: 2m
+# tags:
+#   - gis
+#   - postgis
+#   - schema
+#---
+
+###> CREATE TABLES AND GIS FIELDS
+#{
+# ## Spatial Data Model
+# gis_residents contains relational identity only. gis_resident_locations
+# stores the WGS84 Geography point plus a Geometry footprint configured for
+# SRID 3857. The indexed Geography field receives a GiST spatial index.
+#}
+#"
+# We separate people from their locations so graph relationships do not duplicate spatial data.
+#"
+mutation CreateGisTables {
+  Residents: DbTableAdd(
+    name: "gis_residents"
+    description: "People participating in the mAIcro-GIS location and relationship demo"
+    fields: [
+      { name: "name", type: String, is_required: true, description: "Resident display name; also synchronized as a graph property" }
+      { name: "role", type: String, is_required: true, description: "Resident role used for ordinary GraphQL filtering" }
+    ]
+  )
+
+  ResidentLocations: DbTableAdd(
+    name: "gis_resident_locations"
+    description: "Geographic locations linked to course residents by generated ID"
+    fields: [
+      { name: "gis_resident_id", type: ID, is_required: true, description: "ID of the matching gis_residents row" }
+      { name: "site_name", type: String, is_required: true, description: "Human-readable location label" }
+      { name: "location", type: Geography, is_required: true, is_indexed: true, description: "WGS84 location for global distance queries measured in meters" }
+      { name: "footprint", type: Geometry, spatial_srid: 3857, is_required: true, description: "Planar geometry stored in Web Mercator; GeoJSON inputs and outputs are WGS84" }
+    ]
+  )
+
+  DbReload
+}

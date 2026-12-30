@@ -1,0 +1,40 @@
+#!maicro
+#---
+# title: Verify mAIcro-GIS
+# description: Confirm the generated GIS table resolvers, spatial distance calculations, and AGE relationships are working together.
+# difficulty: beginner
+# estimated_time: 1m
+# tags:
+#   - gis
+#   - verify
+#---
+
+###> VERIFY SPATIAL RESULTS AND RELATIONSHIPS
+#{
+# ## End-to-End Check
+# The nearest query should return the origin and nearby points with numeric
+# spatial_distance values. The graph query returns a single map column with
+# the three people related to Alex; the schema catalogue is available separately
+# to inspect GIS tags and generated resolver parameter documentation.
+#}
+#"
+# We finish by confirming both the spatial and graph parts are available.
+#"
+query VerifyMaicroGis {
+  nearby: gis_resident_locations(where: {
+    location: {
+      dWithin: {
+        geography: { type: "Point", coordinates: [0, 0] }
+        distanceMeters: 1000
+      }
+    }
+  }) {
+    site_name
+    spatial_distance
+  }
+
+  related: DbCypherQuery(
+    graph: "maicro_gis_demo"
+    cypher: "MATCH (a:Person {table: 'gis_residents', name: 'Alex Rivera'})-[edge]-(r:Person) RETURN {name: r.name}"
+  ) { data rowCount }
+}

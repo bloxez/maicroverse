@@ -1,0 +1,36 @@
+#!maicro
+#---
+# title: Create mAIcro-GIS Relationships
+# description: Connect synchronized Person nodes using graph-only KNOWS and MENTORS edges, without copying their location data into the graph.
+# difficulty: beginner
+# estimated_time: 1m
+# tags:
+#   - gis
+#   - graph
+#   - relationships
+#---
+
+###> CREATE PERSON RELATIONSHIPS
+#{
+# ## Graph Relationships
+# MERGE keeps this step safe to run repeatedly. The edges relate SQL-backed
+# Person nodes by their synchronized table and name properties; location data
+# remains in gis_resident_locations.
+#}
+#"
+# Alex knows Blair and Casey, and mentors Drew; those links give our spatial queries context.
+#"
+mutation AddRelationships {
+  knowsBlair: DbGraphMutate(
+    graph: "maicro_gis_demo"
+    cypher: "MATCH (a:Person {table: 'gis_residents', name: 'Alex Rivera'}), (b:Person {table: 'gis_residents', name: 'Blair Chen'}) MERGE (a)-[:KNOWS]->(b) RETURN count(*) AS relationships"
+  ) { data columns rowCount }
+  knowsCasey: DbGraphMutate(
+    graph: "maicro_gis_demo"
+    cypher: "MATCH (a:Person {table: 'gis_residents', name: 'Alex Rivera'}), (b:Person {table: 'gis_residents', name: 'Casey Okafor'}) MERGE (a)-[:KNOWS]->(b) RETURN count(*) AS relationships"
+  ) { data columns rowCount }
+  mentorsDrew: DbGraphMutate(
+    graph: "maicro_gis_demo"
+    cypher: "MATCH (a:Person {table: 'gis_residents', name: 'Alex Rivera'}), (b:Person {table: 'gis_residents', name: 'Drew Patel'}) MERGE (a)-[:MENTORS]->(b) RETURN count(*) AS relationships"
+  ) { data columns rowCount }
+}
