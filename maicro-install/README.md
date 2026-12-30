@@ -77,8 +77,11 @@ images are not removed. PostgreSQL and project data are never removed.
 To automatically confirm removal, including in non-interactive runs, use
 `~/maicro-data/update.sh -y` (or `--yes`).
 
-Existing installations need to rerun the installer to receive the updated
-maintenance scripts. The installer preserves the data directory.
+The installed `update.sh` downloads the current updater and maintenance script
+on every run, checks their shell syntax, and stops if either download fails.
+These scripts are trusted from the published mAIcroverse repository over HTTPS.
+Existing installations must rerun the installer once to receive this bootstrap.
+The installer preserves the data directory.
 
 ## Access
 

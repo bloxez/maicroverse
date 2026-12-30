@@ -2,7 +2,7 @@
 set -eu
 
 TEST_DIR=$(mktemp -d)
-trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/config/config.platform.json" "$TEST_DIR/removal/remove.sh" "$TEST_DIR/removal/update.sh" "$TEST_DIR/removal/data/.test" "$TEST_DIR/unrecognized/remove.sh" "$TEST_DIR/unrecognized/data/.test"; rmdir "$TEST_DIR/removal/data" "$TEST_DIR/removal" "$TEST_DIR/unrecognized/data" "$TEST_DIR/unrecognized" "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
+trap 'rm -f "$TEST_DIR/docker" "$TEST_DIR/df" "$TEST_DIR/curl" "$TEST_DIR/sleep" "$TEST_DIR/actions" "$TEST_DIR/downloads" "$TEST_DIR/output" "$TEST_DIR/key" "$TEST_DIR/update.sh" "$TEST_DIR/docker-maintenance.sh" "$TEST_DIR/remote-updater.sh" "$TEST_DIR/remote-maintenance.sh" "$TEST_DIR/config/config.platform.json" "$TEST_DIR/removal/remove.sh" "$TEST_DIR/removal/update.sh" "$TEST_DIR/removal/data/.test" "$TEST_DIR/unrecognized/remove.sh" "$TEST_DIR/unrecognized/data/.test"; rmdir "$TEST_DIR/removal/data" "$TEST_DIR/removal" "$TEST_DIR/unrecognized/data" "$TEST_DIR/unrecognized" "$TEST_DIR/config" "$TEST_DIR/data" "$TEST_DIR" 2>/dev/null || true' EXIT
 INSTALLER_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 MAINTENANCE="$INSTALLER_DIR/docker-maintenance.sh"
 export TEST_DIR MAINTENANCE
@@ -43,7 +43,29 @@ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
 printf 'test 100 80 20 %s%% /\n' "$TEST_USAGE"
 EOF
 chmod +x "$TEST_DIR/docker" "$TEST_DIR/df"
-printf '#!/bin/sh\n[ "$*" = "-fsS http://localhost:4321/health" ]\n' > "$TEST_DIR/curl"
+cat > "$TEST_DIR/curl" <<'EOF'
+#!/bin/sh
+if [ "$1" = "-fsSL" ] && [ "${3:-}" = "-o" ]; then
+    case "$2" in
+        */update-impl.sh) name=updater; source="$TEST_DIR/remote-updater.sh" ;;
+        */docker-maintenance.sh) name=maintenance; source="$TEST_DIR/remote-maintenance.sh" ;;
+        */config.platform.json) printf '{}\n' > "$4"; exit 0 ;;
+        *) exit 1 ;;
+    esac
+    printf '%s\n' "$name" >> "$TEST_DIR/downloads"
+    if [ "${TEST_FETCH_FAIL:-}" = "$name" ]; then
+        printf 'partial download' > "$4"
+        exit 1
+    fi
+    if [ "${TEST_INVALID_SCRIPT:-}" = "$name" ]; then
+        printf '#!/bin/sh\nif\n' > "$4"
+    else
+        cp "$source" "$4"
+    fi
+else
+    [ "$*" = "-fsS http://localhost:4321/health" ]
+fi
+EOF
 chmod +x "$TEST_DIR/curl"
 
 export TEST_USAGE=79
@@ -80,6 +102,10 @@ grep -q 'will not be managed' "$TEST_DIR/output"
 mkdir "$TEST_DIR/config" "$TEST_DIR/data"
 touch "$TEST_DIR/config/config.platform.json"
 cp "$MAINTENANCE" "$TEST_DIR/docker-maintenance.sh"
+cp "$MAINTENANCE" "$TEST_DIR/remote-maintenance.sh"
+cp "$INSTALLER_DIR/update-impl.sh" "$TEST_DIR/remote-updater.sh"
+TMPDIR="$TEST_DIR"
+export TMPDIR
 printf '#!/bin/sh\nexit 0\n' > "$TEST_DIR/sleep"
 chmod +x "$TEST_DIR/sleep"
 sed -n '/^cat > "\${DATA_DIR}\/update.sh" << .EOF./,/^EOF$/p' "$INSTALLER_DIR/run.sh" |
@@ -101,12 +127,23 @@ if grep -q '^image rm' "$TEST_DIR/actions"; then
 fi
 
 rm "$TEST_DIR/actions"
+printf '\necho "Refreshed updater ran"\n' >> "$TEST_DIR/remote-updater.sh"
+printf '\necho "Refreshed maintenance loaded"\n' >> "$TEST_DIR/remote-maintenance.sh"
 (unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh" -y) </dev/null > "$TEST_DIR/output" 2>&1
+grep -q 'Refreshed updater ran' "$TEST_DIR/output"
+grep -q 'Refreshed maintenance loaded' "$TEST_DIR/output"
+test "$(grep -c '^updater$' "$TEST_DIR/downloads")" -eq 2
+test "$(grep -c '^maintenance$' "$TEST_DIR/downloads")" -eq 2
 test "$(grep -c '^image rm' "$TEST_DIR/actions")" -eq 4
 if grep '^image rm' "$TEST_DIR/actions" | grep -vE 'maicro-backup-2026010(1|2)000000-'; then
     echo "Updater removed an image outside the eligible backups." >&2
     exit 1
 fi
+
+rm "$TEST_DIR/actions"
+(unset OPENROUTER_API_KEY; sh "$TEST_DIR/update.sh" -f -y) </dev/null > "$TEST_DIR/output" 2>&1
+grep -q 'Force-updating platform config template' "$TEST_DIR/output"
+test "$(grep -c '^image rm' "$TEST_DIR/actions")" -eq 4
 
 rm "$TEST_DIR/actions"
 TEST_NEW_DIGEST=sha256:aaaaaaaaaaaa0000 OPENROUTER_API_KEY=synthetic-replacement \
@@ -126,6 +163,32 @@ if [ -e "$TEST_DIR/actions" ] && grep -q '^run -d' "$TEST_DIR/actions"; then
     echo "Updater recreated an unchanged container." >&2
     exit 1
 fi
+
+rm "$TEST_DIR/actions"
+for failed in updater maintenance; do
+    if TEST_FETCH_FAIL="$failed" sh "$TEST_DIR/update.sh" -y </dev/null > "$TEST_DIR/output" 2>&1; then
+        echo "Updater accepted a failed $failed download." >&2
+        exit 1
+    fi
+    grep -q 'ERROR: Failed to download update script' "$TEST_DIR/output"
+    test ! -e "$TEST_DIR/actions"
+done
+for invalid in updater maintenance; do
+    if TEST_INVALID_SCRIPT="$invalid" sh "$TEST_DIR/update.sh" -y </dev/null > "$TEST_DIR/output" 2>&1; then
+        echo "Updater accepted an invalid $invalid script." >&2
+        exit 1
+    fi
+    grep -q 'ERROR: Invalid update script' "$TEST_DIR/output"
+    test ! -e "$TEST_DIR/actions"
+done
+printf '#!/bin/sh\nexit 42\n' > "$TEST_DIR/remote-updater.sh"
+if sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1; then
+    echo "Updater ignored the downloaded script's failure." >&2
+    exit 1
+else
+    test "$?" -eq 42
+fi
+test -z "$(find "$TEST_DIR" -maxdepth 1 -type d -name 'maicro-update.*' -print)"
 
 mkdir -p "$TEST_DIR/removal/data"
 cp "$INSTALLER_DIR/remove.sh" "$TEST_DIR/removal/remove.sh"
