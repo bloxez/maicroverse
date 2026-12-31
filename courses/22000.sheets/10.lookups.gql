@@ -1,0 +1,173 @@
+#!maicro
+#---
+# title: Look Up Values in Other Sheets
+# description: A price list, and a sheet whose query cells read single cells and whole columns from it. Also reads them by GraphQL and in an X4m chain. Safe to run again.
+# difficulty: intermediate
+# estimated_time: 10m
+# tags:
+#   - sheets
+#   - graphql
+#   - x4m
+#---
+
+###> STEP 1 — THE PRICE LIST
+#{
+# ## The sheet being read
+# An ordinary sheet. Its path, `/maicroverse/sheets/price-list.sheet`, is how other
+# sheets and scripts address it.
+#}
+mutation Step1_PriceList {
+  SheetCreate(
+    name: "price-list"
+    folder: "/maicroverse/sheets"
+    description: "Prices and stock. The price-lookups sheet reads this one."
+    currency: "AUD"
+    replace: true
+    columns: [
+      { id: "item", name: "Item", type: "text", width: 220 }
+      { id: "price", name: "Price", type: "money" }
+      { id: "stock", name: "Stock", type: "number", total: "sum" }
+    ]
+    rows: [
+      { item: "Surfboard", price: 649, stock: 8 }
+      { item: "Wetsuit", price: 249, stock: 15 }
+      { item: "Leash", price: 39.5, stock: 42 }
+      { item: "Wax", price: 6, stock: 120 }
+    ]
+  ) {
+    path
+  }
+}
+
+###> STEP 2 — THE LOOKUP SHEET
+#{
+# ## Ask for exactly what you want
+# - `SheetCell` reads one cell: by address (`cell: "A1"`), or by column and row.
+#   `where` and `equals` find the row by its content, so it survives sorting and inserts.
+# - `SheetColumn` reads every value in a column.
+# - `value(chain:)` and `values(chain:)` pass the result through X4m operations.
+#
+# Each Result cell is a query cell. The column beside it shows the query as text.
+#}
+mutation Step2_Lookups {
+  SheetCreate(
+    name: "price-lookups"
+    folder: "/maicroverse/sheets"
+    description: "Query cells that read the price list"
+    replace: true
+    columns: [
+      { id: "what", name: "What it shows", type: "text", width: 260 }
+      { id: "result", name: "Result", type: "text", width: 130 }
+      { id: "query", name: "The query in the Result cell", type: "text", width: 760 }
+    ]
+    rows: [
+      {
+        what: "Find by name: Wetsuit price"
+        result: { query: "{ SheetCell(sheet: \"/maicroverse/sheets/price-list.sheet\", column: \"Price\", where: \"Item\", equals: \"Wetsuit\") { value } }" }
+        query: "{ SheetCell(sheet: \"/maicroverse/sheets/price-list.sheet\", column: \"Price\", where: \"Item\", equals: \"Wetsuit\") { value } }"
+      }
+      {
+        what: "By address: cell A1"
+        result: { query: "{ SheetCell(sheet: \"/maicroverse/sheets/price-list.sheet\", cell: \"A1\") { value } }" }
+        query: "{ SheetCell(sheet: \"/maicroverse/sheets/price-list.sheet\", cell: \"A1\") { value } }"
+      }
+      {
+        what: "Cell, then a chain: name in capitals"
+        result: { query: "{ SheetCell(sheet: \"/maicroverse/sheets/price-list.sheet\", cell: \"A2\") { value(chain: [\"UPPER\"]) } }" }
+        query: "{ SheetCell(sheet: \"/maicroverse/sheets/price-list.sheet\", cell: \"A2\") { value(chain: [\"UPPER\"]) } }"
+      }
+      {
+        what: "Column, then a chain: total stock"
+        result: { query: "{ SheetColumn(sheet: \"/maicroverse/sheets/price-list.sheet\", column: \"Stock\") { values(chain: [\"SUM\"]) } }" }
+        query: "{ SheetColumn(sheet: \"/maicroverse/sheets/price-list.sheet\", column: \"Stock\") { values(chain: [\"SUM\"]) } }"
+      }
+      {
+        what: "Column, then two steps: highest price"
+        result: { query: "{ SheetColumn(sheet: \"/maicroverse/sheets/price-list.sheet\", column: \"Price\") { values(chain: [\"NUMSORT\", \"LAST\"]) } }" }
+        query: "{ SheetColumn(sheet: \"/maicroverse/sheets/price-list.sheet\", column: \"Price\") { values(chain: [\"NUMSORT\", \"LAST\"]) } }"
+      }
+    ]
+  ) {
+    path
+  }
+}
+
+###> STEP 3 — RUN THE QUERY CELLS
+#{
+# ## Refresh
+# Saves the current results in the sheet, the same as the **↻ Refresh** button.
+#}
+mutation Step3_Refresh {
+  SheetRefresh(id: "/maicroverse/sheets/price-lookups.sheet") {
+    revision
+  }
+}
+
+###> STEP 4 — ASK THE SAME THINGS DIRECTLY
+#{
+# ## Plain GraphQL
+# Scripts, apps and agents use the same queries as the cells.
+#
+# A query can never change data: an operation that writes is refused inside `chain:`.
+#}
+query Step4_Ask {
+  wetsuit: SheetCell(sheet: "/maicroverse/sheets/price-list.sheet", column: "Price", where: "Item", equals: "Wetsuit") {
+    value
+  }
+  stock: SheetColumn(sheet: "/maicroverse/sheets/price-list.sheet", column: "Stock") {
+    values(chain: ["SUM"])
+  }
+}
+
+###> STEP 5 — USE A SHEET IN A CHAIN
+#{
+# ## SHEET_CELL and SHEET_COLUMN
+# The same lookups as X4m operations, so a chain or flow can start from a sheet.
+# They read with your permissions, so scheduled jobs (no signed-in user) cannot use them.
+#}
+mutation Step5_Chain {
+  ExecuteChain(
+    input: ""
+    chain: [
+      { do: "SHEET_CELL", args: { sheet: "/maicroverse/sheets/price-list.sheet", cell: "A2" } }
+      "UPPER"
+    ]
+  ) {
+    result
+  }
+}
+
+###> STEP 6 — PUT SHEET VALUES IN A SCRIPT
+#{
+# ## The short form
+# Scripts and chain arguments can name a value directly:
+#
+#   {{@sheet.name.row.column}}
+#
+# - `name` is a sheet in `/sheets`. Give the full path for a sheet anywhere else, as here.
+# - `row` is the text in the first column (`Wetsuit`) or a row number.
+# - `{{@sheet.name.B2}}` reads an address and `{{@sheet.name.*.column}}` a whole column.
+# - `{{@sheet.name[column eq "value"].column}}` finds the row by another column.
+# - Quote a name that contains spaces: `{{@sheet.name.'Surf wax'.Price}}`
+#
+# On its own the value becomes a number, text or list. Inside quotes it joins the text.
+# A missing or empty value stops the step, so a blank never slips through.
+#}
+mutation Step6_References {
+  Remember(
+    id: "sheet_references"
+    json: {
+      wetsuit_price: {{@sheet./maicroverse/sheets/price-list.Wetsuit.Price}}
+      second_item: "Row 2 is {{@sheet./maicroverse/sheets/price-list.A2}}"
+      stock: {{@sheet./maicroverse/sheets/price-list.*.Stock}}
+    }
+  )
+}
+
+###> STEP 7 — SEE WHAT ARRIVED
+#{
+# The values were placed into the script before it ran.
+#}
+query Step7_Check {
+  Recall(id: "sheet_references")
+}

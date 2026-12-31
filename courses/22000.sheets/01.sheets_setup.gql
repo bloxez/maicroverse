@@ -101,12 +101,24 @@ mutation Step7_Dashboard {
   }
 }
 
-###> STEP 8 — VERIFY
+###> STEP 8 — LOOKUPS
+#{
+# ## Read one sheet from another
+# stepinto: scripts/courses/22000.sheets/10.lookups.gql
+#}
+mutation Step8_Lookups {
+  DbExecute(path: "scripts/courses/22000.sheets/10.lookups.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 9 — VERIFY
 #{
 # ## Check the result
 # Lists the sheets the course created. Open **Storage → maicroverse → sheets** to see them.
 #}
-query Step8_Verify {
+query Step9_Verify {
   Sheets {
     path
     revision
