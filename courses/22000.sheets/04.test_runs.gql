@@ -1,0 +1,94 @@
+#!maicro
+#---
+# title: Test Runs
+# description: Duplicates the test plan into two runs in a subfolder and records results, the way version control keeps each execution.
+# difficulty: beginner
+# estimated_time: 5m
+# tags:
+#   - sheets
+#   - testing
+#   - duplicate
+#---
+
+###> STEP 1 — START RUN 1
+#{
+# ## Duplicate the plan
+# Run `03.test_plan.gql` first.
+#
+# `SheetDuplicate` copies the plan into `/maicroverse/sheets/test-runs/`.
+# The plan's result columns are blank, so the copy starts clean. `replace: true` makes this rerunnable.
+#}
+mutation Step1_StartRun1 {
+  SheetDuplicate(
+    id: "/maicroverse/sheets/shop-test-plan.sheet"
+    name: "shop-test-run-1"
+    folder: "/maicroverse/sheets/test-runs"
+    replace: true
+  ) {
+    path
+  }
+}
+
+###> STEP 2 — RECORD RUN 1
+#{
+# ## Fill in results
+# `SheetApply` edits cells. Here `rowId` is the row number (1 is the first row)
+# and `colId` is the column name. The last change to a cell wins.
+#}
+mutation Step2_RecordRun1 {
+  SheetApply(
+    id: "/maicroverse/sheets/test-runs/shop-test-run-1.sheet"
+    ops: [
+      { op: "setCell", rowId: "1", colId: "Result", value: "Pass" }
+      { op: "setCell", rowId: "1", colId: "Tested by", value: "Sam" }
+      { op: "setCell", rowId: "1", colId: "Tested on", value: "2027-01-11" }
+      { op: "setCell", rowId: "2", colId: "Result", value: "Pass" }
+      { op: "setCell", rowId: "3", colId: "Result", value: "Pass" }
+      { op: "setCell", rowId: "4", colId: "Result", value: "Fail" }
+      { op: "setCell", rowId: "4", colId: "Tested by", value: "Priya" }
+      { op: "setCell", rowId: "4", colId: "Notes", value: "Receipt email never arrived" }
+      { op: "setCellFormat", rowId: "4", colId: "Result", format: { bold: true, color: "#c62828", fill: "#ffebee" } }
+      { op: "setCell", rowId: "5", colId: "Result", value: "Blocked" }
+      { op: "setCell", rowId: "5", colId: "Notes", value: "No expired test card available" }
+    ]
+  ) {
+    revision
+    summary
+  }
+}
+
+###> STEP 3 — START RUN 2
+#{
+# ## The next release
+# A second run starts clean from the same plan. Run 1 keeps its history.
+#}
+mutation Step3_StartRun2 {
+  SheetDuplicate(
+    id: "/maicroverse/sheets/shop-test-plan.sheet"
+    name: "shop-test-run-2"
+    folder: "/maicroverse/sheets/test-runs"
+    replace: true
+  ) {
+    path
+  }
+}
+
+###> STEP 4 — RECORD RUN 2
+#{
+# ## Partly complete
+# Only some cases are done, so the sheet's progress summary shows work remaining.
+#}
+mutation Step4_RecordRun2 {
+  SheetApply(
+    id: "/maicroverse/sheets/test-runs/shop-test-run-2.sheet"
+    ops: [
+      { op: "setCell", rowId: "1", colId: "Result", value: "Pass" }
+      { op: "setCell", rowId: "4", colId: "Result", value: "Pass" }
+      { op: "setCell", rowId: "4", colId: "Notes", value: "Receipt email fixed" }
+      { op: "setCellFormat", rowId: "4", colId: "Result", format: { bold: true, color: "#2e7d32", fill: "#e8f5e9" } }
+    ]
+  ) {
+    revision
+    summary
+  }
+}

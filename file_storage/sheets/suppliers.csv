@@ -1,0 +1,5 @@
+Supplier,Contact,Rating,Monthly spend,Contract ends,Preferred,Website
+"Timber & Co, Pty Ltd",orders@example.com,4.5,2350,2027-06-30,true,https://example.com/timber
+Paperworks,hello@example.com,4,480,2027-03-31,true,https://example.com/paper
+Swift Couriers,dispatch@example.com,3.5,915,2027-09-15,false,https://example.com/swift
+Bright Signs,studio@example.com,5,1200,2027-12-01,true,https://example.com/signs

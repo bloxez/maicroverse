@@ -1,0 +1,98 @@
+#!maicro
+#---
+# title: Selections and Query Cells
+# description: A status board whose cells have their own selection lists, and cells filled by GraphQL queries that can be refreshed. Safe to run again.
+# difficulty: intermediate
+# estimated_time: 10m
+# tags:
+#   - sheets
+#   - graphql
+#   - dashboard
+#---
+
+###> STEP 1 — CREATE THE BOARD
+#{
+# ## Query cells
+# A value of `{ query: "..." }` makes a **query cell**. The query must ask for one
+# field that gives one value: text, number, date or yes/no. Mutations are refused.
+#
+# Formulas can use the result like any other value.
+#
+# Run `02.budget.gql` and `05.sales_pipeline.gql` first: the board reads them.
+#}
+mutation Step1_CreateBoard {
+  SheetCreate(
+    name: "live-dashboard"
+    folder: "/maicroverse/sheets"
+    description: "Selection lists and live GraphQL query cells"
+    replace: true
+    columns: [
+      { id: "item", name: "Item", type: "text", width: 220 }
+      { id: "value", name: "Value", type: "text", width: 260 }
+      { id: "note", name: "Note", type: "text", width: 300 }
+    ]
+    rows: [
+      {
+        item: "Budget description"
+        value: { query: "{ Sheet(id: \"/maicroverse/sheets/household-budget.sheet\") { description } }" }
+        note: "Text from another sheet"
+      }
+      {
+        item: "Budget changes saved"
+        value: { query: "{ SheetRevision(id: \"/maicroverse/sheets/household-budget.sheet\") { revision } }" }
+        note: "A number: edit the budget, then press Refresh"
+      }
+      {
+        item: "Pipeline last changed"
+        value: { query: "{ SheetRevision(id: \"/maicroverse/sheets/sales-pipeline.sheet\") { updated_at } }" }
+        note: "A date and time"
+      }
+      { item: "Changes x 10", value: "=B2*10", note: "A formula using a query result" }
+      { item: "Release decision", note: "This cell has its own list" }
+      { item: "Priority", note: "So does this one, with different values" }
+    ]
+  ) {
+    path
+  }
+}
+
+###> STEP 2 — ADD SELECTION LISTS
+#{
+# ## One list per cell
+# `setCellType` with `{ type: "choice", choices: [...] }` gives a single cell its
+# own list. To give a whole column one list, set the column's `type` and `choices`.
+#
+# Rows are addressed by number here: row 5 and row 6.
+#}
+mutation Step2_DropDowns {
+  SheetApply(
+    id: "/maicroverse/sheets/live-dashboard.sheet"
+    ops: [
+      { op: "setCellType", rowId: "5", colId: "Value", type: { type: "choice", choices: ["Go", "Wait", "Stop"] } }
+      { op: "setCellType", rowId: "6", colId: "Value", type: { type: "choice", choices: ["Low", "Medium", "High"] } }
+      { op: "setCell", rowId: "5", colId: "Value", value: "Go" }
+      { op: "setCell", rowId: "6", colId: "Value", value: "Medium" }
+    ]
+  ) {
+    revision
+  }
+}
+
+###> STEP 3 — RUN THE QUERIES
+#{
+# ## Refresh
+# The same as the **↻ Refresh** button. Queries run with your permissions, and the
+# saved results are visible to everyone who can open the sheet.
+#}
+mutation Step3_Refresh {
+  SheetRefresh(id: "/maicroverse/sheets/live-dashboard.sheet") {
+    revision
+  }
+}
+
+###> STEP 4 — READ THE RESULTS
+query Step4_Values {
+  Sheet(id: "/maicroverse/sheets/live-dashboard.sheet") {
+    values
+  }
+}

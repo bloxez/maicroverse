@@ -1,0 +1,48 @@
+#!maicro
+#---
+# title: Read and Export Sheets
+# description: Lists sheets, reads calculated values and exports to CSV and JSON. This script changes nothing.
+# difficulty: beginner
+# estimated_time: 5m
+# tags:
+#   - sheets
+#   - export
+#   - graphql
+#---
+
+###> STEP 1 — LIST SHEETS
+#{
+# ## What is there?
+# Every sheet you can access, with its Storage path and progress summary.
+#}
+query Step1_ListSheets {
+  Sheets {
+    name
+    path
+    revision
+    summary
+  }
+}
+
+###> STEP 2 — READ CALCULATED VALUES
+#{
+# ## Formulas, calculated
+# `values` holds one object per row keyed by column name, ready for reports or agents.
+#}
+query Step2_ReadBudget {
+  Sheet(id: "/maicroverse/sheets/household-budget.sheet") {
+    name
+    values
+  }
+}
+
+###> STEP 3 — EXPORT
+#{
+# ## Take it elsewhere
+# `csv` keeps formulas, `csv-values` writes the results and `json` keeps everything.
+#}
+query Step3_Export {
+  budget: SheetExport(id: "/maicroverse/sheets/household-budget.sheet", format: "csv-values")
+  formulas: SheetExport(id: "/maicroverse/sheets/formula-tour.sheet", format: "csv")
+  plan: SheetExport(id: "/maicroverse/sheets/shop-test-plan.sheet", format: "json")
+}

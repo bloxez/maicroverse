@@ -1,0 +1,115 @@
+#!maicro
+#---
+# title: Sheets Course Setup
+# description: Creates all of the sample sheets in /maicroverse/sheets, records two test runs, and applies maintenance edits. Safe to run again.
+# difficulty: beginner
+# estimated_time: 3m
+# tags:
+#   - sheets
+#   - setup
+#---
+
+###> STEP 1 — HOUSEHOLD BUDGET
+#{
+# ## Money, formulas and totals
+# Resets the course's budget sheet.
+#
+# stepinto: scripts/courses/22000.sheets/02.budget.gql
+#}
+mutation Step1_Budget {
+  DbExecute(path: "scripts/courses/22000.sheets/02.budget.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 2 — TEST PLAN
+#{
+# ## The foundation sheet
+# stepinto: scripts/courses/22000.sheets/03.test_plan.gql
+#}
+mutation Step2_TestPlan {
+  DbExecute(path: "scripts/courses/22000.sheets/03.test_plan.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 3 — TEST RUNS
+#{
+# ## Duplicates of the plan
+# Needs the plan from step 2.
+#
+# stepinto: scripts/courses/22000.sheets/04.test_runs.gql
+#}
+mutation Step3_TestRuns {
+  DbExecute(path: "scripts/courses/22000.sheets/04.test_runs.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 4 — SALES PIPELINE
+#{
+# ## Dates and weighted values
+# stepinto: scripts/courses/22000.sheets/05.sales_pipeline.gql
+#}
+mutation Step4_Pipeline {
+  DbExecute(path: "scripts/courses/22000.sheets/05.sales_pipeline.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 5 — FORMULAS AND CELL TYPES
+#{
+# ## Formula tour and project facts
+# stepinto: scripts/courses/22000.sheets/06.formula_tour.gql
+#}
+mutation Step5_FormulaTour {
+  DbExecute(path: "scripts/courses/22000.sheets/06.formula_tour.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 6 — MAINTAIN THE BUDGET
+#{
+# ## Edit by script
+# Needs the budget from step 1.
+#
+# stepinto: scripts/courses/22000.sheets/07.maintain_budget.gql
+#}
+mutation Step6_Maintain {
+  DbExecute(path: "scripts/courses/22000.sheets/07.maintain_budget.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 7 — LIVE DASHBOARD
+#{
+# ## Selections and query cells
+# Needs the budget and pipeline from the earlier steps.
+#
+# stepinto: scripts/courses/22000.sheets/09.live_dashboard.gql
+#}
+mutation Step7_Dashboard {
+  DbExecute(path: "scripts/courses/22000.sheets/09.live_dashboard.gql") {
+    success
+    message
+  }
+}
+
+###> STEP 8 — VERIFY
+#{
+# ## Check the result
+# Lists the sheets the course created. Open **Storage → maicroverse → sheets** to see them.
+#}
+query Step8_Verify {
+  Sheets {
+    path
+    revision
+    summary
+  }
+}
