@@ -1,0 +1,20 @@
+{
+  "name": "Canvas",
+  "description": "Collaborative boards, cards, workbooks and dashboards backed by this Instance. Installs the Canvas schema and modules without resetting existing data.",
+  "icon": "pi-th-large",
+  "workflows": [
+    {
+      "id": "install",
+      "name": "Install Canvas",
+      "script": "install.gql",
+      "inputs": []
+    },
+    {
+      "id": "uninstall",
+      "name": "Deactivate Canvas",
+      "description": "Remove Canvas modules while preserving all tables, roles and data.",
+      "script": "uninstall.gql",
+      "inputs": []
+    }
+  ]
+}

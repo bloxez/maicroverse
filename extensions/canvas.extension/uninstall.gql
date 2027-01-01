@@ -1,0 +1,15 @@
+#!maicro
+#---
+# title: Deactivate Canvas
+# description: Remove Canvas operations while preserving tables, roles and data.
+#---
+
+###> REMOVE CANVAS MODULES
+mutation {
+  boards: PrjFileDelete(folder: "modules", path: "canvasBoards.ts") { success message }
+  workbooks: PrjFileDelete(folder: "modules", path: "canvasWorkbooks.ts") { success message }
+  dashboard: PrjFileDelete(folder: "modules", path: "canvasDashboard.ts") { success message }
+}
+
+###> RELOAD SCHEMA
+mutation { DbReload }
