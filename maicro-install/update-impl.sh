@@ -54,8 +54,21 @@ if ! NEW_DIGEST=$(docker inspect --format='{{.Id}}' "$IMAGE") || [ -z "$NEW_DIGE
     echo "ERROR: Could not inspect the pulled mAIcro image." >&2
     exit 1
 fi
+echo "Checking the migration pack in the target image..."
+if ! docker run --rm --network none --entrypoint deno "$NEW_DIGEST" \
+    run --allow-read=/app/migrations /app/migrate.ts --check /app/migrations; then
+    echo "ERROR: The target image's migration pack could not be validated; the existing container was not stopped." >&2
+    exit 1
+fi
 check_storage
 save_previous_image "$CURRENT_DIGEST" "$NEW_DIGEST" "$CURRENT_IMAGE"
+
+run_migrations() {
+    if ! docker exec "$CONTAINER_NAME" maicro-migrate; then
+        echo "ERROR: Instance migrations failed. Fix the reported errors and retry the update." >&2
+        return 1
+    fi
+}
 
 ENV_CHANGED=0
 if [ -n "$CURRENT_DIGEST" ]; then
@@ -78,6 +91,7 @@ if [ "$CURRENT_DIGEST" = "$NEW_DIGEST" ]; then
     if [ "$CONFIG_CHANGED" -eq 1 ] || [ "$ENV_CHANGED" -eq 1 ]; then
         echo "OK: Image unchanged, but configuration changed. Restarting container..."
     else
+        run_migrations
         echo "OK: Already on latest version"
         exit 0
     fi
@@ -94,6 +108,7 @@ HTTPS_PORT="${MAICRO_HTTPS_PORT:-443}"
 echo "Starting updated container..."
 docker run -d \
     --name "$CONTAINER_NAME" \
+    --label "org.maicro.managed-image=$IMAGE" \
     -p "${PORT}:3456" \
     -p "${HTTPS_PORT}:443" \
     -v "${DATA_DIR}:/app/runtime/userdata" \
@@ -112,7 +127,7 @@ docker run -d \
     -e "ROOT_KEY=${ROOT_KEY:-rootg2a}" \
     --add-host=host.docker.internal:host-gateway \
     --restart unless-stopped \
-    "$IMAGE"
+    "$NEW_DIGEST"
 
 READY=0
 for _ in $(seq 1 300); do
@@ -125,6 +140,7 @@ for _ in $(seq 1 300); do
 done
 
 if [ "$READY" -eq 1 ]; then
+    run_migrations
     echo "OK: Update complete!"
     echo "mAIcro: http://localhost:${PORT}/ide"
     echo "Canvas: http://localhost:${PORT}/canvas"

@@ -1,0 +1,10 @@
+{
+  "migrations": [
+    {
+      "version": "0.1.120",
+      "path": "migration-0.1.120/01.storage-audit.gql",
+      "retrySafe": true,
+      "expect": { "DbSetTableMetadata": "maicro_sys_files" }
+    }
+  ]
+}

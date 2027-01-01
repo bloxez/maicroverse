@@ -1,13 +1,20 @@
 # Sample Extensions
 
 This folder contains sample extensions distributed as ordinary project scripts.
-Import an extension folder into an Instance under `scripts/extensions`. Open the
-IDE's single **Extensions** panel to launch workflows declared in each
-`extension.json`; use **Run a project script by path** for other `.gql` scripts.
+In the target Instance's IDE, open **Settings → Extensions → Install Extension**,
+select an extension from the public maicroverse catalog, and click **Install**.
+The IDE pulls its folder under `scripts/extensions` and executes `install.gql`.
+Discovery requires no Git credentials or configured Git source.
+Open the IDE's existing right-hand **Extensions** panel to launch workflows declared
+in each `extension.json`; use **Run a project script by path** for other `.gql` scripts.
 
 An `.extension` folder is a repository naming convention, not a new script
 format or an automatic installer. Imported scripts and manifests remain project
 scripts stored in the Instance.
+
+Extensions may include TypeScript or JavaScript module source files alongside
+their workflows. These files remain inert project scripts until an installer
+copies them into the Instance's `modules` folder and reloads the schema.
 
 ## Workflow manifests
 
@@ -27,6 +34,8 @@ extension folder to Trash.
 
 - [Image Generation](image-generation.extension/): OpenRouter image generation
   API wrapper, with install, generate, and uninstall workflows.
+- [Canvas](canvas.extension/): Collaborative boards, with packaged module sources,
+  installation into an empty Instance and data-preserving deactivation.
 
 ## Current limitations
 

@@ -24,16 +24,28 @@ case "$1 $2" in
     "info --format") printf '%s\n' "$TEST_DIR" ;;
     "inspect --format={{.Image}}") printf '%s\n' 'sha256:aaaaaaaaaaaa0000' ;;
     "inspect --format={{.Config.Image}}") printf '%s\n' 'bloxez/maicro-g2a:latest' ;;
+    'inspect --format={{index .Config.Labels "org.maicro.managed-image"}}') printf '%s\n' 'bloxez/maicro-g2a:latest' ;;
     "inspect --format={{.Id}}") printf '%s\n' "${TEST_NEW_DIGEST:-sha256:bbbbbbbbbbbb0000}" ;;
     "inspect --format={{range .Config.Env}}{{println .}}{{end}}") printf 'OPENROUTER_API_KEY=%s\n' "${TEST_OLD_KEY:-synthetic-existing}" ;;
     pull*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
     stop*|rm*) printf '%s\n' "$*" >> "$TEST_DIR/actions" ;;
-    run*)
+    "run --rm")
+        printf '%s\n' "$*" >> "$TEST_DIR/actions"
+        [ "${TEST_PACK_FAIL:-0}" != 1 ]
+        ;;
+    "run -d")
         printf '%s\n' "$*" >> "$TEST_DIR/actions"
         printf '%s' "${OPENROUTER_API_KEY:-}" > "$TEST_DIR/key"
         ;;
     "ps -q") printf '%s\n' 'container-id' ;;
-    "exec maicro") [ "$*" = "exec maicro test -f /app/data/canvas/ready" ] ;;
+    "exec maicro")
+        if [ "$*" = "exec maicro maicro-migrate" ]; then
+            printf '%s\n' "$*" >> "$TEST_DIR/actions"
+            [ "${TEST_MIGRATION_FAIL:-0}" != 1 ]
+        else
+            [ "$*" = "exec maicro test -f /app/data/canvas/ready" ]
+        fi
+        ;;
     *) exit 1 ;;
 esac
 EOF
@@ -89,7 +101,8 @@ grep -q 'image rm bloxez/maicro-g2a:maicro-backup-20260101000000-bbbb' "$TEST_DI
 
 rm "$TEST_DIR/actions"
 IMAGE=bloxez/maicro-g2a:latest
-export IMAGE
+CONTAINER_NAME=maicro
+export IMAGE CONTAINER_NAME
 sh -c '. "$MAINTENANCE"; save_previous_image sha256:aaaaaaaaaaaa0000 sha256:bbbbbbbbbbbb0000 "$IMAGE"'
 grep -q 'image tag sha256:aaaaaaaaaaaa0000 bloxez/maicro-g2a:maicro-backup-' "$TEST_DIR/actions"
 rm "$TEST_DIR/actions"
@@ -98,6 +111,9 @@ test ! -e "$TEST_DIR/actions"
 sh -c '. "$MAINTENANCE"; save_previous_image sha256:aaaaaaaaaaaa0000 sha256:bbbbbbbbbbbb0000 unrelated:latest' 2> "$TEST_DIR/output"
 test ! -e "$TEST_DIR/actions"
 grep -q 'will not be managed' "$TEST_DIR/output"
+sh -c '. "$MAINTENANCE"; save_previous_image sha256:aaaaaaaaaaaa0000 sha256:bbbbbbbbbbbb0000 sha256:aaaaaaaaaaaa0000'
+grep -q 'image tag sha256:aaaaaaaaaaaa0000' "$TEST_DIR/actions"
+rm "$TEST_DIR/actions"
 
 mkdir "$TEST_DIR/config" "$TEST_DIR/data"
 touch "$TEST_DIR/config/config.platform.json"
@@ -118,6 +134,7 @@ grep -q 'Canvas credentials: docker exec maicro canvas-credentials' "$TEST_DIR/o
 grep -q '80% full' "$TEST_DIR/output"
 grep -q 'image tag sha256:aaaaaaaaaaaa0000' "$TEST_DIR/actions"
 grep -q '^run -d' "$TEST_DIR/actions"
+grep -q '^exec maicro maicro-migrate' "$TEST_DIR/actions"
 test "$(cat "$TEST_DIR/key")" = "synthetic-existing"
 if grep -q 'synthetic-existing' "$TEST_DIR/actions" "$TEST_DIR/output"; then
     echo "Updater exposed the API key in arguments or output." >&2
@@ -163,11 +180,29 @@ rm "$TEST_DIR/actions"
 TEST_NEW_DIGEST=sha256:aaaaaaaaaaaa0000 OPENROUTER_API_KEY=synthetic-existing \
     sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1
 grep -q 'Already on latest version' "$TEST_DIR/output"
+grep -q '^exec maicro maicro-migrate' "$TEST_DIR/actions"
 if [ -e "$TEST_DIR/actions" ] && grep -q '^run -d' "$TEST_DIR/actions"; then
     echo "Updater recreated an unchanged container." >&2
     exit 1
 fi
 
+rm "$TEST_DIR/actions"
+if TEST_PACK_FAIL=1 sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1; then
+    echo "Updater accepted an invalid migration pack." >&2
+    exit 1
+fi
+grep -q 'migration pack could not be validated' "$TEST_DIR/output"
+if grep -q '^stop ' "$TEST_DIR/actions"; then
+    echo "Updater stopped the existing container before validating migrations." >&2
+    exit 1
+fi
+rm "$TEST_DIR/actions"
+if TEST_NEW_DIGEST=sha256:aaaaaaaaaaaa0000 TEST_MIGRATION_FAIL=1 \
+    OPENROUTER_API_KEY=synthetic-existing sh "$TEST_DIR/update.sh" </dev/null > "$TEST_DIR/output" 2>&1; then
+    echo "Updater ignored a migration failure on an unchanged image." >&2
+    exit 1
+fi
+grep -q 'Instance migrations failed' "$TEST_DIR/output"
 rm "$TEST_DIR/actions"
 for failed in updater maintenance; do
     if TEST_FETCH_FAIL="$failed" sh "$TEST_DIR/update.sh" -y </dev/null > "$TEST_DIR/output" 2>&1; then

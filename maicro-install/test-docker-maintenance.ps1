@@ -1,8 +1,9 @@
-param([switch]$Interactive, [switch]$Update)
+param([switch]$Interactive, [switch]$Update, [switch]$PackFail, [switch]$MigrationFail, [switch]$Unchanged)
 
 $ErrorActionPreference = "Stop"
 $DataDir = (Get-Location).Path
 $Image = "bloxez/maicro-g2a:latest"
+$ContainerName = "maicro"
 $script:actions = @()
 $script:usage = 79
 
@@ -31,18 +32,34 @@ function docker {
         "image tag" { $script:actions += "tag $($Arguments[2]) $($Arguments[3])" }
         "inspect --format={{.Image}}" { return "sha256:aaaaaaaaaaaa0000" }
         "inspect --format={{.Config.Image}}" { return $Image }
-        "inspect --format={{.Id}}" { return "sha256:bbbbbbbbbbbb0000" }
+        'inspect --format={{index .Config.Labels "org.maicro.managed-image"}}' { return $Image }
+        "inspect --format={{.Id}}" { if ($Unchanged) { return "sha256:aaaaaaaaaaaa0000" }; return "sha256:bbbbbbbbbbbb0000" }
         "inspect --format={{range .Config.Env}}{{println .}}{{end}}" { return "OPENROUTER_API_KEY=synthetic-existing" }
         "pull *" { $script:actions += "pull" }
         "stop *" { $script:actions += "stop" }
         "rm *" { $script:actions += "container rm" }
+        "run --rm" {
+            $script:actions += "preflight"
+            if ($PackFail) { $global:LASTEXITCODE = 1 }
+            return
+        }
         "run *" {
             if ($Arguments -contains "OPENROUTER_API_KEY=synthetic-existing" -or $env:OPENROUTER_API_KEY -ne "synthetic-existing") {
                 throw "Updater did not pass the preserved API key through the environment."
             }
             if ($Arguments -notcontains "OPENROUTER_API_KEY") { throw "Missing container API key environment option." }
+            if ($Arguments -notcontains "org.maicro.managed-image=$Image" -or $Arguments[-1] -ne "sha256:bbbbbbbbbbbb0000") {
+                throw "Updater did not pin the validated image."
+            }
             $script:actions += "run"
             return "container-id"
+        }
+        "exec maicro" {
+            if ($Arguments[2] -eq "maicro-migrate") {
+                $script:actions += "migrate"
+                if ($MigrationFail) { $global:LASTEXITCODE = 1 }
+            }
+            return
         }
         "ps -q" { return "container-id" }
         default { throw "Unexpected Docker command: $Arguments" }
@@ -53,6 +70,7 @@ function Read-Host { param($Prompt) return $script:answer }
 function Start-Sleep { param($Seconds) }
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, $Uri, $OutFile)
+    if (-not $OutFile) { return [pscustomobject]@{ StatusCode = 200 } }
     [System.IO.File]::WriteAllText($OutFile, "test")
 }
 
@@ -75,8 +93,22 @@ if ($Update) {
         $match = [regex]::Match($installer, '(?s)\$updateScript = @''\r?\n(.*?)\r?\n''@')
         if (-not $match.Success) { throw "Could not extract generated update script." }
         [System.IO.File]::WriteAllText($updatePath, $match.Groups[1].Value)
-        . $updatePath
+        $failure = $null
+        try { . $updatePath } catch { $failure = $_ }
+        if ($PackFail) {
+            if (-not $failure -or "$failure" -notmatch "migration pack could not be validated" -or
+                $script:actions -contains "stop") { throw "Invalid pack did not stop the update safely." }
+            return
+        }
+        if ($MigrationFail) {
+            if (-not $failure -or "$failure" -notmatch "Instance migrations failed" -or
+                $script:actions -notcontains "migrate") { throw "Migration failure was not reported." }
+            if ($Unchanged -and $script:actions -contains "stop") { throw "Unchanged image was restarted." }
+            return
+        }
+        if ($failure) { throw $failure }
         if ($script:actions -notcontains "pull" -or $script:actions -notcontains "run" -or
+            $script:actions -notcontains "preflight" -or $script:actions -notcontains "migrate" -or
             -not ($script:actions | Where-Object { $_ -like "tag sha256:aaaaaaaaaaaa0000 *" }) -or
             ($script:actions | Where-Object { $_ -like "rm bloxez/*" })) {
             throw "Generated updater did not retain the old image and start without cleanup."
@@ -111,6 +143,8 @@ if ($Update) {
     }
     Save-MaicroPreviousImage "sha256:aaaaaaaaaaaa0000" "sha256:aaaaaaaaaaaa0000" $Image
     if ($script:actions.Count -ne 1) { throw "Unchanged image was backed up." }
+    Save-MaicroPreviousImage "sha256:aaaaaaaaaaaa0000" "sha256:bbbbbbbbbbbb0000" "sha256:aaaaaaaaaaaa0000"
+    if ($script:actions.Count -ne 2) { throw "Pinned managed image was not backed up." }
 }
 
 Write-Host "Docker maintenance PowerShell tests passed."

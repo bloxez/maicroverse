@@ -1,0 +1,6 @@
+# Run once per existing Instance after upgrading to mAIcro 0.1.120 or later. Safe to run again.
+# Existing non-managed audit columns must be renamed or removed before enabling.
+# Historical audit values remain unknown; they are not backfilled.
+mutation EnableStorageAudit {
+  DbSetTableMetadata(name: "maicro_sys_files", metadata: { audit_enabled: true })
+}

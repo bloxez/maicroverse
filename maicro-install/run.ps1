@@ -211,8 +211,16 @@ if ($LASTEXITCODE -ne 0) { throw "Failed to pull the mAIcro image." }
 # Get new image digest
 $newDigest = docker inspect --format='{{.Id}}' $Image 2>$null
 if ($LASTEXITCODE -ne 0 -or -not $newDigest) { throw "Could not inspect the pulled mAIcro image." }
+Write-Host "Checking the migration pack in the target image..."
+docker run --rm --network none --entrypoint deno $newDigest run --allow-read=/app/migrations /app/migrate.ts --check /app/migrations
+if ($LASTEXITCODE -ne 0) { throw "The target image's migration pack could not be validated; the existing container was not stopped." }
 Test-MaicroStorage
 Save-MaicroPreviousImage $currentDigest $newDigest $currentImage
+
+function Invoke-MaicroMigrations {
+    docker exec $ContainerName maicro-migrate
+    if ($LASTEXITCODE -ne 0) { throw "Instance migrations failed. Fix the reported errors and retry the update." }
+}
 
 $environmentChanged = $false
 if ($currentDigest) {
@@ -234,6 +242,7 @@ if ($currentDigest -eq $newDigest) {
     if ($configChanged -or $environmentChanged) {
         Write-Host "OK: Image unchanged, but configuration changed. Restarting container..." -ForegroundColor Green
     } else {
+        Invoke-MaicroMigrations
         Write-Host "OK: Already on latest version" -ForegroundColor Green
         exit 0
     }
@@ -253,6 +262,7 @@ Write-Host "Starting updated container..."
 $dockerArgs = @(
     "run", "-d",
     "--name", $ContainerName,
+    "--label", "org.maicro.managed-image=$Image",
     "-p", "${Port}:3456",
     "-v", "${PSScriptRoot}:/app/runtime/userdata",
     "-v", "${AppDataDir}:/app/data",
@@ -281,14 +291,23 @@ if ($DockerJwtSigningKey) { $dockerArgs += @("-e", "JWT_SECRET_INTERNAL_SIGNING_
 if ($DockerRootInstance) { $dockerArgs += @("-e", "ROOT_INSTANCE=$DockerRootInstance") }
 if ($DockerRootKey) { $dockerArgs += @("-e", "ROOT_KEY=$DockerRootKey") }
 
-$dockerArgs += $Image
+$dockerArgs += $newDigest
 docker @dockerArgs | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Failed to start the updated mAIcro container." }
 
-Start-Sleep -Seconds 2
-
-$running = docker ps -q -f "name=$ContainerName"
-if ($running) {
+$ready = $false
+for ($i = 0; $i -lt 300; $i++) {
+    docker exec $ContainerName test -f /app/data/canvas/ready 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        try {
+            $health = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:${Port}/health"
+            if ($health.StatusCode -eq 200) { $ready = $true; break }
+        } catch { }
+    }
+    Start-Sleep -Seconds 1
+}
+if ($ready) {
+    Invoke-MaicroMigrations
     Write-Host "OK: Update complete!" -ForegroundColor Green
     Write-Host "mAIcro: http://localhost:${Port}/ide" -ForegroundColor Cyan
     Invoke-MaicroImageCleanup

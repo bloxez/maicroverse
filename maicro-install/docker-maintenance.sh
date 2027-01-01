@@ -42,8 +42,11 @@ save_previous_image() {
         return
     fi
     if [ "$previous_name" != "$IMAGE" ]; then
-        echo "WARNING: Existing container does not use $IMAGE; its image will not be managed." >&2
-        return
+        if [ "$previous_name" != "$previous_id" ] ||
+            [ "$(docker inspect --format='{{index .Config.Labels "org.maicro.managed-image"}}' "$CONTAINER_NAME")" != "$IMAGE" ]; then
+            echo "WARNING: Existing container does not use $IMAGE; its image will not be managed." >&2
+            return
+        fi
     fi
     short_id=$(printf '%s' "$previous_id" | sed 's/^sha256://' | cut -c1-12)
     backup_tag="${BACKUP_REPOSITORY}:maicro-backup-$(date -u +%Y%m%d%H%M%S)-${short_id}"

@@ -32,8 +32,13 @@ function Test-MaicroStorage {
 function Save-MaicroPreviousImage([string]$PreviousId, [string]$NewId, [string]$PreviousName) {
     if (-not $PreviousId -or $PreviousId -eq $NewId) { return }
     if ($PreviousName -ne $Image) {
-        Write-Warning "Existing container does not use $Image; its image will not be managed."
-        return
+        $managedImage = if ($PreviousName -eq $PreviousId) {
+            docker inspect --format='{{index .Config.Labels "org.maicro.managed-image"}}' $ContainerName
+        } else { "" }
+        if ($managedImage -ne $Image) {
+            Write-Warning "Existing container does not use $Image; its image will not be managed."
+            return
+        }
     }
     $shortId = ($PreviousId -replace '^sha256:', '').Substring(0, 12)
     $tag = "${BackupRepository}:maicro-backup-$((Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss'))-$shortId"
