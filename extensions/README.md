@@ -3,8 +3,12 @@
 This folder contains sample extensions distributed as ordinary project scripts.
 In the target Instance's IDE, open **Settings → Extensions → Install Extension**,
 select an extension from the public maicroverse catalog, and click **Install**.
-The IDE pulls its folder under `scripts/extensions` and executes `install.gql`.
-Discovery requires no Git credentials or configured Git source.
+The IDE syncs the entire catalog `extensions` folder into `scripts/extensions`,
+then executes only the selected extension's `install.gql`. Keep one Git link
+on `scripts/extensions`; do not link individual `.extension` subfolders.
+Discovery and public imports require no Git credentials or configured Git source.
+To publish changes, select a configured Git source with repository write access.
+Sync and review conflicts before committing. Trash is not a Git sync or commit target.
 Open the IDE's existing right-hand **Extensions** panel to launch workflows declared
 in each `extension.json`; use **Run a project script by path** for other `.gql` scripts.
 
