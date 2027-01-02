@@ -70,23 +70,23 @@ mutation CreateWeatherWrapper {
 ###> RESET WEATHER TABLE
 #{
 # ## Table Reset
-# Drops `weather_readings` before recreation, so schema changes and repeated runs
+# Drops `cron_weather_readings` before recreation, so schema changes and repeated runs
 # remain deterministic.
 #}
 mutation DropWeatherTable {
-  DbTableDelete(name: "weather_readings")
+  DbTableDelete(name: "cron_weather_readings")
 }
 
 ###> CREATE WEATHER TABLE
 #{
 # ## Destination Table
-# Creates `weather_readings` used by the cron worker script.
+# Creates `cron_weather_readings` used by the cron worker script.
 #
 # Each cron execution inserts one row per city.
 #}
 mutation CreateWeatherTable {
   DbTableAdd(
-    name: "weather_readings"
+    name: "cron_weather_readings"
     description: "Stores periodic weather readings from scheduled jobs"
     fields: [
       { name: "location", type: String, is_required: true, description: "City name" }
@@ -146,7 +146,7 @@ query Verify {
     last_error
   }
 
-  weather_readings(page: { page: 1, items: 5 }) {
+  cron_weather_readings(page: { page: 1, items: 5 }) {
     id
     location
     temperature

@@ -1,0 +1,16 @@
+#!maicro
+#---
+# title: Prepare typed signature definitions
+# description: Prepare only missing shared story resources, without running resets or lesson inference.
+# difficulty: beginner
+# estimated_time: 3m
+# tags: [foundation, setup]
+#---
+
+###> PREPARE SHARED STORY
+#{
+# Required: shared platform and Storage blocks, with Instance administrator permissions.
+# Existing resources and learner data are preserved. Missing prerequisites fail explicitly.
+# stepinto: scripts/courses/12000.ai_signatures/08.prepare_signatures.gql
+#}
+mutation PrepareStory {setup:DbExecute(path:"scripts/courses/12000.ai_signatures/08.prepare_signatures.gql"){success message result}}

@@ -1,82 +1,28 @@
 #!maicro
 #---
 # title: Link Drivers License Document To Client
-# description: Sets metadata.custom_fields.client_id on document 82 so clients->documents traversal resolves.
-# difficulty: beginner
-# estimated_time: 1m
+# description: Link the shared license to a client without replacing an existing link.
+# difficulty: intermediate
+# estimated_time: 2m
 # tags:
 #   - clients
 #   - documents
-#   - linking
 #---
 
-###> GET FIRST CLIENT
-query FirstClient {
-  first_client: clients(page: { page: 1, items: 1 }) {
-    id
-    first_name
-    last_name
-  }
+###> PREPARE SHARED DOCUMENT RELATIONSHIP
+#{
+# The foundation resolves maicroverse/au_identity/AU_DL_GOOD_QUALITY.jpg by path.
+# It adds a missing client link and refuses to replace a different existing link.
+# Reuses the shared drivers_license document type and json_extraction task;
+# it never deletes or replaces the shared drivers_license AI task.
+# stepinto: scripts/courses/04000.clients/09.prepare_foundation.flow
+#}
+mutation PrepareDocumentRelationship {
+  DbExecute(path: "scripts/courses/04000.clients/09.prepare_foundation.flow") { success message result }
 }
 
-###> GET TARGET DRIVERS LICENSE FILE (DOC 82)
-query TargetDriversLicenseFile {
-  target_file: File(path: "maicroverse/au_identity/AU_DL_GOOD_QUALITY.jpg") {
-    metadata {
-      id
-      path
-      metadata
-      ai_results
-    }
-  }
-}
-
-###> ASSERT CLIENT EXISTS
-query AssertClientExists {
-  Assert(
-    actual: "{{first_client.0.id}}"
-    op: "exists"
-    expected: "true"
-  ) {
-    success
-    message
-  }
-}
-
-###> ASSERT TARGET FILE EXISTS
-query AssertTargetFileExists {
-  Assert(
-    actual: "{{target_file.metadata.id}}"
-    op: "exists"
-    expected: "true"
-  ) {
-    success
-    message
-  }
-}
-
-###> FORGE CONNECTION VIA metadata.custom_fields.client_id
-mutation LinkFileToClient {
-  link_file_to_client: FileUpdate(
-    id: "{{target_file.metadata.id}}"
-    custom_fields: {
-      client_id: "{{first_client.0.id}}"
-      reader_id: ""
-    }
-  ) {
-    id
-    metadata
-  }
-}
-
-###> ASSERT LINK CREATED
-query AssertLinkCreated {
-  Assert(
-    actual: "{{link_file_to_client.metadata.custom_fields.client_id}}"
-    op: "eq"
-    expected: "{{first_client.0.id}}"
-  ) {
-    success
-    message
-  }
+###> CHECK PREPARATION
+query CheckPreparation {
+  outer: AssertOrThrow(actual: "{{DbExecute.success}}", op: "eq", expected: "true", message: "Preparation could not execute") { success message }
+  inner: AssertOrThrow(actual: "{{DbExecute.result.success}}", op: "eq", expected: "true", message: "Preparation failed") { success message }
 }

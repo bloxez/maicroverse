@@ -38,7 +38,7 @@ query CarmenCurrentRoles {
 # the closed Cornerstone role and the current DeltaCore role appear with their dates.
 #}
 query BobFullHistory {
-  bob_history: GraphQuery(
+  bob_history: DbCypherQuery(
     graph: "hr_graph"
     cypher: "MATCH (p:Person {name: 'Bob Okafor'})-[r:EMPLOYED_BY]->(c:Company) RETURN {employer: c.name, role: r.role, type: r.type, from: r.valid_from, to: r.valid_to} AS result"
   ) { data rowCount }
@@ -53,7 +53,7 @@ query BobFullHistory {
 # edge per person.
 #}
 query AllCurrentFullTime {
-  full_time_now: GraphQuery(
+  full_time_now: DbCypherQuery(
     graph: "hr_graph"
     cypher: "MATCH (p:Person)-[r:EMPLOYED_BY {type: 'full_time'}]->(c:Company) WHERE r.valid_to IS NULL RETURN {employee: p.name, employer: c.name, role: r.role, since: r.valid_from} AS result"
   ) { data rowCount }
@@ -67,7 +67,7 @@ query AllCurrentFullTime {
 # employees should NOT appear here — confirming mutual exclusivity.
 #}
 query ConcurrentRoles {
-  concurrent: GraphQuery(
+  concurrent: DbCypherQuery(
     graph: "hr_graph"
     cypher: "MATCH (p:Person)-[r:EMPLOYED_BY]->(c:Company) WHERE r.valid_from <= '2026-04-07' AND (r.valid_to IS NULL OR r.valid_to > '2026-04-07') WITH p, collect({employer: c.name, role: r.role, type: r.type}) AS roles WHERE size(roles) > 1 RETURN {employee: p.name, roles: roles} AS result"
   ) { data rowCount }
@@ -81,7 +81,7 @@ query ConcurrentRoles {
 # and are available as GraphQL operations.
 #}
 query WrapperList {
-  wrappers: GraphWrapList {
+  wrappers: GraphWrappers {
     name graph operation description
   }
 }

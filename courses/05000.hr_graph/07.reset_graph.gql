@@ -1,0 +1,15 @@
+#!maicro
+#---
+# title: HR Graph — Optional Destructive Reset
+# description: Delete hr_graph and all its data; run only after explicit approval.
+# tags: [graph, reset, destructive]
+#---
+
+###> DROP THE HR GRAPH
+#{
+# This deletes every node and edge in hr_graph. It does not recreate the graph.
+# Run 01.hr_graph_setup.gql afterwards to rebuild the demo.
+#}
+mutation ResetHrGraph {
+  DbDropGraph(name: "hr_graph", cascade: true, ifExists: true)
+}

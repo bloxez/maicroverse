@@ -1,0 +1,28 @@
+# GIS repeat-safe foundation. Existing complete resources are preserved.
+# First-run preparation is not atomic; any partial state stops without reset.
+start "Prepare GIS"
+db query { DbTables { name } DbGraphExists(graph: "maicro_gis_demo") } -> inventory
+set hasResidents = false
+set hasLocations = false
+foreach table in inventory.DbTables
+  if table.name == "gis_residents"
+    set hasResidents = true
+  end
+  if table.name == "gis_resident_locations"
+    set hasLocations = true
+  end
+end
+set mode = "preserved"
+if hasResidents == true
+  assert hasLocations == true "GIS is partial: locations table missing; preserve and inspect"
+  assert inventory.DbGraphExists == true "GIS is partial: graph missing; preserve and inspect"
+else
+  assert hasLocations == false "GIS is partial: residents table missing; preserve and inspect"
+  assert inventory.DbGraphExists == false "GIS is partial: graph exists without tables; preserve and inspect"
+  db mutation { DbExecute(path: "scripts/courses/21000.maicro_gis/10.first_run_setup.gql") { success message result } } -> preparation
+  assert preparation.DbExecute.success == true "GIS first-run preparation failed; inspect partial resources"
+  set mode = "created"
+end
+db mutation { DbExecute(path: "scripts/courses/21000.maicro_gis/09.verify.gql") { success message result } } -> verification
+assert verification.DbExecute.success == true "GIS verification failed; existing data was not reset"
+emit mode

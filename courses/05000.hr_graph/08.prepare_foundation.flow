@@ -1,0 +1,19 @@
+# HR graph repeat-safe foundation. Existing graph data and wrappers are not modified.
+# First-run preparation is not atomic; inspect partial resources before retrying.
+start "Prepare HR Graph"
+db query { DbGraphExists(graph: "hr_graph") } -> inventory
+set mode = "preserved"
+if inventory.DbGraphExists == false
+  db mutation { DbExecute(path: "scripts/courses/05000.hr_graph/02.graph_bootstrap.gql") { success message result } } -> bootstrap
+  assert bootstrap.DbExecute.success == true "HR graph bootstrap failed; inspect partial resources"
+  db mutation { DbExecute(path: "scripts/courses/05000.hr_graph/03.register_wrappers.gql") { success message result } } -> wrappers
+  assert wrappers.DbExecute.success == true "HR wrapper registration failed; inspect partial resources"
+  db mutation { DbExecute(path: "scripts/courses/05000.hr_graph/04.seed_nodes.gql") { success message result } } -> nodes
+  assert nodes.DbExecute.success == true "HR node seed failed; inspect partial resources"
+  db mutation { DbExecute(path: "scripts/courses/05000.hr_graph/05.seed_employment.gql") { success message result } } -> employment
+  assert employment.DbExecute.success == true "HR employment seed failed; inspect partial resources"
+  set mode = "created"
+end
+db mutation { DbExecute(path: "scripts/courses/05000.hr_graph/06.verify.gql") { success message result } } -> verification
+assert verification.DbExecute.success == true "HR graph verification failed; existing data was not reset"
+emit mode

@@ -82,7 +82,7 @@ mutation CreateUsersLookup {
 
 ###> Example 4: JSONPlaceholder Comments with custom headers demo
 # In production, add API keys to headers: { "X-API-Key": "your-secret-key", "Accept": "application/json" }
-# CRITICAL: Headers are stored securely and never exposed via ApiWrapList
+# ApiWrappers omits headers; use configured secrets rather than hardcoding keys.
 mutation CreateCommentsLookup {
   ApiWrap(
     name: "JSONPlaceholderComments"
@@ -114,11 +114,13 @@ mutation ReloadSchema {
 
 ###> Verify all API resolvers are registered
 query ListAPIResolvers {
-  ApiWrapList {
+  ApiWrappers {
     name
     operation
     endpoint
     method
-    # Note: headers field intentionally excluded to protect API keys
+    inputs
+    outputs
+    # Headers are omitted from this query.
   }
 }

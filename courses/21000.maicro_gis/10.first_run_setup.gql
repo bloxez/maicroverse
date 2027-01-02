@@ -1,0 +1,61 @@
+#!maicro
+#---
+# title: mAIcro-GIS Guarded First-Run Preparation
+# description: Create and seed the GIS demonstration only when no course resources exist.
+# tags: [gis, graph, preparation]
+#---
+
+###> INVENTORY SHARED SUPPORT AND TABLES
+#{
+# Shared foundation must provision AGE and PostGIS. No reset is performed.
+# Do not run this helper concurrently: preflight and creation are not atomic.
+# A partial failure must be inspected manually before retrying.
+#}
+query InventoryGisPrerequisites {
+  gisFeatures: SystemFeatures { feature }
+  gisTables: DbTables { name }
+}
+
+###> CHECK FOUNDATION AND TABLE NAMES
+query GisPreparationFlags {
+  gisFlags: JsonObject {
+    graphEnabled: eval(v: "ECHO_JSON(value:'{{gisFeatures}}') | MAP(expr:'x.feature') | INCLUDES(value:'cypher') | TO_STRING")
+    residentsExist: eval(v: "ECHO_JSON(value:'{{gisTables}}') | MAP(expr:'x.name') | INCLUDES(value:'gis_residents') | TO_STRING")
+    locationsExist: eval(v: "ECHO_JSON(value:'{{gisTables}}') | MAP(expr:'x.name') | INCLUDES(value:'gis_resident_locations') | TO_STRING")
+  }
+}
+
+###> REFUSE UNSAFE PREPARATION
+query RequireFreshGisTables {
+  age: AssertOrThrow(actual: "{{gisFlags.graphEnabled}}", op: "eq", expected: "true", message: "Shared foundation must enable Apache AGE before GIS preparation") { success message }
+  residents: AssertOrThrow(actual: "{{gisFlags.residentsExist}}", op: "eq", expected: "false", message: "gis_residents already exists; preserve and inspect it before preparing GIS") { success message }
+  locations: AssertOrThrow(actual: "{{gisFlags.locationsExist}}", op: "eq", expected: "false", message: "gis_resident_locations already exists; preserve and inspect it before preparing GIS") { success message }
+}
+
+###> CHECK GRAPH NAME
+query CheckGisGraph { gisGraphExists: DbGraphExists(graph: "maicro_gis_demo") }
+
+###> REFUSE EXISTING GRAPH
+query RequireFreshGisGraph {
+  graph: AssertOrThrow(actual: "{{gisGraphExists}}", op: "eq", expected: "false", message: "maicro_gis_demo already exists; preserve and inspect it before preparing GIS") { success message }
+}
+
+###> CREATE COURSE TABLES
+mutation CreateGisSchema { gisSchema: DbExecute(path: "scripts/courses/21000.maicro_gis/03.create_schema.gql") { success message result } }
+###> VERIFY SCHEMA STEP
+query VerifyGisSchemaStep { AssertOrThrow(actual: "{{gisSchema.success}}", op: "eq", expected: "true", message: "GIS schema preparation failed") { success message } }
+
+###> CREATE GRAPH AND SYNC
+mutation CreateGisGraph { gisGraph: DbExecute(path: "scripts/courses/21000.maicro_gis/04.graph_setup.gql") { success message result } }
+###> VERIFY GRAPH STEP
+query VerifyGisGraphStep { AssertOrThrow(actual: "{{gisGraph.success}}", op: "eq", expected: "true", message: "GIS graph preparation failed") { success message } }
+
+###> SEED RESIDENTS
+mutation SeedGisResidents { gisSeed: DbExecute(path: "scripts/courses/21000.maicro_gis/05.seed_data.gql") { success message result } }
+###> VERIFY SEED STEP
+query VerifyGisSeedStep { AssertOrThrow(actual: "{{gisSeed.success}}", op: "eq", expected: "true", message: "GIS seed failed; inspect partial resources before retrying") { success message } }
+
+###> ADD RELATIONSHIPS
+mutation SeedGisRelationships { gisRelationships: DbExecute(path: "scripts/courses/21000.maicro_gis/06.relationships.gql") { success message result } }
+###> VERIFY RELATIONSHIP STEP
+query VerifyGisRelationships { AssertOrThrow(actual: "{{gisRelationships.success}}", op: "eq", expected: "true", message: "GIS relationship preparation failed") { success message } }

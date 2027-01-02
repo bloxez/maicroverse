@@ -22,7 +22,7 @@ query ListAndFetchDriversLicenseTask {
     missing_value
   }
 
-  AiTask(key: "drivers_license") {
+  AiTask(key: "course_drivers_license") {
     key
     label
     description

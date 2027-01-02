@@ -1,0 +1,19 @@
+#!maicro
+#---
+# title: Prepare intake form and missing submissions
+# description: Create only the absent form definition, then seed missing sample submissions without clearing data.
+# difficulty: beginner
+# estimated_time: 3m
+# tags: [foundation, setup]
+#---
+
+start
+db query {FormDefinitions {id}} -> current
+set form = current.FormDefinitions | FIND(expr: "x.id == 'aged_care_intake_v1'")
+if form == undefined
+ db mutation {DbExecute(path:"scripts/courses/20000.forms/02.aged_care_intake.gql"){success message}} -> definition
+ assert definition.DbExecute.success "Intake form definition preparation failed"
+end
+db mutation {DbExecute(path:"scripts/courses/20000.forms/04.seed_missing_submissions.gql"){success message}} -> submissions
+assert submissions.DbExecute.success "Intake sample submission preparation failed"
+emit "Intake form and missing submissions prepared; existing data retained"

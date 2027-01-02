@@ -1,40 +1,16 @@
 #!maicro
 #---
-# title: Harbour: prepare four SSO test accounts
-# description: Run once as an administrator in the SSO Instance before the Apps setup.
+# title: Check Harbour SSO account prerequisites
+# description: Instance-admin preflight for existing directory accounts; never creates or resets passwords.
 # difficulty: beginner
-# estimated_time: 2m
-# tags: [apps, team, collaboration]
-# intent: setup
+# estimated_time: 30s
+# tags: [course, foundation]
 #---
 
-###> STEP 1 - CREATE OR VERIFY TEST ACCOUNTS
+###> CHECK SHARED SSO ACCOUNTS
 #{
-# Run this script in the SSO Instance, with its administrator session.
-# Mike, Chris, Mary and Thanh are fictional training accounts at @maicrobuilt.com.
-# All use the requested test password appteam. This explicit demo operation does not change normal SSO password policy.
-# Existing matching test accounts are preserved; conflicting accounts stop the course rather than being reset.
-# After this succeeds, select maicroverse and run 01.apps_demo_setup.gql.
+# Run in the learning Instance with Instance admin permissions.
+# Mike, Chris, Mary and Thanh must already be active, verified SSO accounts.
+# An SSO administrator manages directory accounts separately; this course does not change credentials.
 #}
-mutation PrepareHarbourAccounts { AppsDemoAccountsSeed(input:{
-  people: [
-    {
-      name: "Mike",
-      email: "mike@maicrobuilt.com"
-    },
-    {
-      name: "Chris",
-      email: "chris@maicrobuilt.com"
-    },
-    {
-      name: "Mary",
-      email: "mary@maicrobuilt.com"
-    },
-    {
-      name: "Thanh",
-      email: "thanh@maicrobuilt.com"
-    }
-  ],
-  password: "appteam",
-  confirmTestAccounts: true
-}) }
+mutation CheckHarbourAccounts {AppsDemoSeed(input:{preflight:true,team:"Harbour Launch Team",people:[{name:"Mike",email:"mike@maicrobuilt.com"},{name:"Chris",email:"chris@maicrobuilt.com"},{name:"Mary",email:"mary@maicrobuilt.com"},{name:"Thanh",email:"thanh@maicrobuilt.com"}]}){people team}}

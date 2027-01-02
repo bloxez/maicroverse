@@ -1,0 +1,49 @@
+#!maicro
+#---
+# title: Prepare Book Club without resetting other stories
+# description: Create missing schema and seed an empty catalog; preserve existing records and team notes.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [foundation, setup]
+#---
+start
+db query { FilterTemplates {name} DbTables {name} } -> current
+set isolation = current.FilterTemplates | FIND(expr: "x.name == 'TeamIsolation'")
+if isolation == undefined
+db mutation { DbExecute(path:"scripts/courses/02000.book_club/03.platform_setup.gql") {success message result} } -> platform
+assert platform.DbExecute.success "scripts/courses/02000.book_club/03.platform_setup.gql failed; inspect the preceding result"
+end
+set readers = current.DbTables | FIND(expr: "x.name == 'readers'")
+set authors = current.DbTables | FIND(expr: "x.name == 'authors'")
+set books = current.DbTables | FIND(expr: "x.name == 'books'")
+set reviews = current.DbTables | FIND(expr: "x.name == 'reviews'")
+set team_notes = current.DbTables | FIND(expr: "x.name == 'team_notes'")
+if readers == undefined
+ assert authors == undefined "Partial Book Club schema exists; repair it before setup"
+ assert books == undefined "Partial Book Club schema exists; repair it before setup"
+ assert reviews == undefined "Partial Book Club schema exists; repair it before setup"
+ assert team_notes == undefined "Partial Book Club schema exists; repair it before setup"
+db mutation { DbExecute(path:"scripts/courses/02000.book_club/04.create_tables.gql") {success message result} } -> schema
+assert schema.DbExecute.success "scripts/courses/02000.book_club/04.create_tables.gql failed; inspect the preceding result"
+end
+db mutation { DbExecute(path:"scripts/courses/02000.book_club/05.graph_bootstrap.gql") {success message result} } -> graph
+assert graph.DbExecute.success "scripts/courses/02000.book_club/05.graph_bootstrap.gql failed; inspect the preceding result"
+db query { readersCount authorsCount booksCount reviewsCount team_notesCount } -> counts
+if counts.readersCount.count == 0
+ assert counts.authorsCount.count == 0 "Partial Book Club catalog exists; no records were deleted"
+ assert counts.booksCount.count == 0 "Partial Book Club catalog exists; no records were deleted"
+ assert counts.reviewsCount.count == 0 "Partial Book Club catalog exists; no records were deleted"
+db mutation { DbExecute(path:"scripts/courses/02000.book_club/06.seed_data.gql") {success message result} } -> seed
+assert seed.DbExecute.success "scripts/courses/02000.book_club/06.seed_data.gql failed; inspect the preceding result"
+end
+db mutation { DbExecute(path:"scripts/courses/02000.book_club/07.build_social_graph.gql") {success message result} } -> social
+assert social.DbExecute.success "scripts/courses/02000.book_club/07.build_social_graph.gql failed; inspect the preceding result"
+db mutation { DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/03.book_club_identity.flow") {success message result} } -> identities
+assert identities.DbExecute.success "scripts/courses/01_maicroverse_setup/10.platform/03.book_club_identity.flow failed; inspect the preceding result"
+assert identities.DbExecute.result.success "Book Club SSO setup failed; inspect result.error"
+if counts.team_notesCount.count == 0
+db mutation { DbExecute(path:"scripts/courses/02000.book_club/22.create_notes.gql") {success message result} } -> notes
+assert notes.DbExecute.success "scripts/courses/02000.book_club/22.create_notes.gql failed; inspect the preceding result"
+end
+db query { readersCount authorsCount booksCount reviewsCount team_notesCount } -> verified
+emit verified

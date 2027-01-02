@@ -40,12 +40,12 @@ mutation UpsertFormDefinition {
 ###> SEED REALISTIC SUBMISSIONS
 #{
 # ## Create Demo Applicants
-# Seeds two realistic example applications against the aged care intake form:
+# Adds each example only if its submission has no existing rows:
 # - Helen Papadopoulos: hospital discharge, dementia progression, falls, family-led decision support
 # - Arthur McKenzie: home-based decline, Parkinson's disease, diabetes, mobility complexity, spouse support
 #}
 mutation SeedSubmissions {
-  DbExecute(path: "scripts/courses/20000.forms/03.aged_care_intake_submissions.gql") {
+  DbExecute(path: "scripts/courses/20000.forms/04.seed_missing_submissions.gql") {
     success
     message
     result
@@ -59,14 +59,14 @@ mutation SeedSubmissions {
 # queryable by submission ID.
 #}
 query Verify {
-  form: FormDefinitionGet(id: "aged_care_intake_v1") {
+  form: FormDefinition(id: "aged_care_intake_v1") {
     id
     name
     title
   }
-  helen: FormSubmissionList(
+  helen: FormSubmissions(
     form_definition_id: "aged_care_intake_v1"
-    submission_id: "submission_helen_papadopoulos_20260527"
+    submission_id: "submission_helen_20260527"
   ) {
     submission_id
     responses {
@@ -75,7 +75,7 @@ query Verify {
       errors
     }
   }
-  arthur: FormSubmissionList(
+  arthur: FormSubmissions(
     form_definition_id: "aged_care_intake_v1"
     submission_id: "submission_arthur_mckenzie_20260527"
   ) {

@@ -14,8 +14,8 @@
 #{
 # Top-level inventory view.
 #}
-query ListSignatures {
-  ListSignatures {
+query Signatures {
+  Signatures {
     id
     name
     description
@@ -28,13 +28,13 @@ query ListSignatures {
 # Reads signature details by id.
 #}
 query GetSignatures {
-  classify: GetSignature(id: "sig12001_classify_support") {
+  classify: Signature(id: "SIG12001_CLASSIFY_SUPPORT") {
     id
     name
     description
     category
   }
-  invoice: GetSignature(id: "sig12001_extract_invoice") {
+  invoice: Signature(id: "SIG12001_EXTRACT_INVOICE") {
     id
     name
     description
@@ -48,12 +48,7 @@ query GetSignatures {
 #}
 mutation UpdateClassificationSignature {
   UpdateSignature(
-    id: "sig12001_classify_support"
-    input: {
-      name: "Typed Support Classifier v2"
-      description: "Classify support tickets using explicit contract fields and stronger operational naming"
-      category: "operations"
-    }
+    input: {id: "SIG12001_CLASSIFY_SUPPORT", name: "Typed Support Classifier v2", description: "Classify support tickets using explicit contract fields and stronger operational naming", category: "operations", inputSchema: {type: "object", properties: {ticketText: {type: "string"}, customerId: {type: "string"}, channel: {type: "string"}, productArea: {type: "string"}}, required: ["ticketText", "channel", "productArea"]}, outputSchema: {type: "object", properties: {category: {type: "string", enum: ["billing", "technical", "account", "general"]}, urgency: {type: "string", enum: ["low", "medium", "high", "critical"]}, summary: {type: "string"}, confidence: {type: "number"}}, required: ["category", "urgency", "summary"]}}
   ) {
     success
     message
@@ -71,6 +66,6 @@ mutation UpdateClassificationSignature {
 # These custom type contracts stay as documentation anchors for signature schemas.
 #}
 query VerifySdlAnchors {
-  inputContract: GetTypeSDL(name: "Sig12001TicketInput")
-  outputContract: GetTypeSDL(name: "Sig12001TicketClassification")
+  inputContract: TypeSDL(name: "Sig12001TicketInput")
+  outputContract: TypeSDL(name: "Sig12001TicketClassification")
 }

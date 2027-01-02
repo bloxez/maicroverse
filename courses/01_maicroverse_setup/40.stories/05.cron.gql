@@ -1,0 +1,18 @@
+#!maicro
+#---
+# title: Prepare isolated weather automation scaffold
+# description: Prepare only missing shared story resources, without running resets or lesson inference.
+# difficulty: beginner
+# estimated_time: 3m
+# tags: [foundation, setup]
+#---
+
+###> PREPARE SHARED STORY
+#{
+# Required: shared platform and Storage blocks, with Instance administrator permissions.
+# Existing resources and learner data are preserved. Missing prerequisites fail explicitly.
+# stepinto: scripts/courses/07000.cron/08.prepare_foundation.flow
+#}
+mutation PrepareStory {setup:DbExecute(path:"scripts/courses/07000.cron/08.prepare_foundation.flow"){success message result}}
+###> VERIFY FLOW RESULT
+query VerifyStory {AssertOrThrow(actual:"{{setup.result.success}}",op:"eq",expected:"true",message:"scripts/courses/07000.cron/08.prepare_foundation.flow failed; inspect result.error"){success}}

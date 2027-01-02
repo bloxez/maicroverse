@@ -15,7 +15,7 @@
 # Shows recently inserted weather rows from the cron worker.
 #}
 query ListWeatherReadings {
-  weather_readings(page: { page: 1, items: 100 }) {
+  cron_weather_readings(page: { page: 1, items: 100 }) {
     id
     location
     temperature

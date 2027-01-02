@@ -27,8 +27,8 @@ mutation EnableContinueOnError {
 # Removes signatures created in this course.
 #}
 mutation DeleteSignatures {
-  s1: DeleteSignature(id: "sig12001_classify_support") { success message }
-  s2: DeleteSignature(id: "sig12001_extract_invoice") { success message }
+  s1: DeleteSignature(id: "SIG12001_CLASSIFY_SUPPORT") { success message }
+  s2: DeleteSignature(id: "SIG12001_EXTRACT_INVOICE") { success message }
 }
 
 ###> DELETE DEMO CUSTOM TYPES

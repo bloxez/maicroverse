@@ -1,7 +1,7 @@
 #!maicro
 #---
 # title: Configure the mAIcro-GIS Relationship Graph
-# description: Enable Apache AGE, create the course graph, and synchronize resident rows into Person nodes before seed data is inserted.
+# description: Require shared Apache AGE, create the course graph, and synchronize resident rows into Person nodes before seed data is inserted.
 # difficulty: beginner
 # estimated_time: 1m
 # tags:
@@ -13,14 +13,13 @@
 ###> ENABLE GRAPH SUPPORT AND CREATE GRAPH
 #{
 # ## Graph Infrastructure
-# Enable AGE and create maicro_gis_demo idempotently. The graph contains
+# Require shared AGE and create maicro_gis_demo idempotently. The graph contains
 # people and relationships; coordinates remain authoritative in the GIS table.
 #}
 #"
 # Graph support gives us a relationship model alongside the spatial tables.
 #"
 mutation ConfigureGraph {
-  EnableGraphs { age_extension status }
   CreateGraph: DbGraphCreate(name: "maicro_gis_demo", ifNotExists: true)
   SyncResidents: DbSetGraphSync(
     table: "gis_residents"

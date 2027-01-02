@@ -1,98 +1,17 @@
 #!maicro
 #---
-# title: Team Notes Demo Setup (20)
-# description: Admin orchestrator for Team Notes isolation demo. Runs 21 (teams/users/roles) then 22 (seed notes).
-# difficulty: intermediate
-# estimated_time: 2m
-# tags:
-#   - auth
-#   - teams
-#   - security
-#   - seed
+# title: Prepare Book Club SSO teams and notes
+# description: Instance-admin setup preserving existing team notes and SSO credentials.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [teams, sso]
 #---
 
-###> CREATE TEAMS, ROLES, USERS
-#"
-# First the setup creates our two teams, demo users, and their permissions.
-# These administrative steps prepare the identities used in the isolation exercise.
-#"
+###> PREPARE MISSING TEAM ASSETS
 #{
-# Purpose:
-# Provision Team A / Team B identities for the demo.
-#
-# What this step does:
-# - Executes script 21 to create roles, teams, users, team memberships, and role assignments.
-# - Uses admin context because identity and RBAC management are admin-only operations.
-#
-# Expected outcome:
-# - maicro1@maicro.ai and maicro2@maicro.ai exist.
-# - teama and teamb exist.
-# - memberships/roles are assigned for both users.
+# Requires the Book Club schema from the shared foundation. Existing notes are preserved.
+# stepinto: scripts/courses/02000.book_club/20.team_notes_setup.flow
 #}
-mutation CreateTeamsAndUsers {
-  setup: DbExecute(path: "./21.create_teams.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> CREATE TEAM NOTES
-#"
-# Now we seed notes for both teams and apply the team labels.
-# That gives us records whose visibility we can compare while switching users.
-#"
-#{
-# Purpose:
-# Seed private notes/tasks for each team so isolation can be tested interactively.
-#
-# What this step does:
-# - Executes script 22 to reset team_notes and insert Team A + Team B note sets.
-# - Assigns team labels in a second pass (update) where required by enforced-field rules.
-#
-# Expected outcome:
-# - team_notes contains demo records for both teams.
-# - each note has an explicit team_label of teama or teamb.
-#}
-mutation CreateNotes {
-  seed: DbExecute(path: "./22.create_notes.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> VERIFY SETUP OUTPUT
-#"
-# Before handing off to the learner, we inspect the teams and all notes as admin.
-# This confirms both groups are present before we test what each user can see.
-#"
-#{
-# Purpose:
-# Provide admin-visible confirmation that setup completed correctly.
-#
-# What this step does:
-# - Lists teams created for this scenario.
-# - Returns the team_notes total and a sorted note list with team labels.
-#
-# Expected outcome:
-# - two teams (teama, teamb).
-# - notes visible for both teams under admin context.
-#}
-query Verify {
-  teams: AuthTeams {
-    id
-    name
-    description
-  }
-  team_notesCount
-  team_notes(page: { page: 1, items: 50 }, sort: [{ key: "title", asc: true }]) {
-    id
-    title
-    priority
-    created_by
-    team_label
-  }
-}
+mutation PrepareNotes {setup:DbExecute(path:"scripts/courses/02000.book_club/20.team_notes_setup.flow"){success message result}}
+###> VERIFY FLOW
+query VerifyNotes {AssertOrThrow(actual:"{{setup.result.success}}",op:"eq",expected:"true",message:"Team preparation failed; inspect result.error"){success}}

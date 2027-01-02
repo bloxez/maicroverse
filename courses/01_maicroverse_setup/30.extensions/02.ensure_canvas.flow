@@ -1,0 +1,193 @@
+#!maicro
+#---
+# title: Ensure Canvas resources without resetting data
+# description: Reuse canonical extension definitions to create missing resources after a partial installation.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [foundation, canvas]
+#---
+# Existing resources are never deleted or overwritten. Verification must pass before seeding.
+start
+db query {DbTables {name} AuthRoles {name} PrjFileTree(rootFolder:"modules")} -> current
+set canvas_revisions = current.DbTables | FIND(expr: "x.name == 'canvas_revisions'")
+if canvas_revisions == undefined
+# CREATE CANVAS_REVISIONS
+db mutation {DbExecute(script:"###> CREATE CANVAS_REVISIONS\nmutation { DbTableAdd(name: \"canvas_revisions\", description: \"Board, workbook and dashboard revisions\", label: null, fields: [{ name: \"uid\", type: String, description: \"Document kind\", is_required: true, is_unique: true, match_key: true }, { name: \"kind\", type: String, description: \"Document kind\", update_on_match: true, is_required: true }], versioning: true) }") {success message result}} -> step1
+assert step1.DbExecute.success "CREATE CANVAS_REVISIONS failed; inspect the preceding result"
+end
+set canvases = current.DbTables | FIND(expr: "x.name == 'canvases'")
+if canvases == undefined
+# CREATE CANVASES
+db mutation {DbExecute(script:"###> CREATE CANVASES\nmutation { DbTableAdd(name: \"canvases\", description: \"Canvas boards and their local template layout\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application canvas ID\", is_required: true, is_unique: true, match_key: true }, { name: \"team_id\", type: String, description: \"Owning team ID for shared canvases\", update_on_match: true, is_foreign_key: false }, { name: \"title\", type: String, description: \"Canvas title\", update_on_match: true, is_required: true }, { name: \"description\", type: String, description: \"Canvas description\", update_on_match: true }, { name: \"template_id\", type: String, description: \"Source template ID\", update_on_match: true, is_foreign_key: false, is_required: true }, { name: \"template\", type: JSON, description: \"Canvas-local template definition (rows, zones, views, methodology)\", update_on_match: true }, { name: \"current_view\", type: String, description: \"Active view ID\", update_on_match: true }, { name: \"archived\", type: Boolean, description: \"Whether the canvas is archived\", update_on_match: true }, { name: \"archived_by\", type: String, description: \"User who archived the canvas\", update_on_match: true }, { name: \"archived_at\", type: String, description: \"Archive timestamp\", update_on_match: true }, { name: \"seed_key\", type: String, description: \"Managed example fixture key\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step2
+assert step2.DbExecute.success "CREATE CANVASES failed; inspect the preceding result"
+end
+set cards = current.DbTables | FIND(expr: "x.name == 'cards'")
+if cards == undefined
+# CREATE CARDS
+db mutation {DbExecute(script:"###> CREATE CARDS\nmutation { DbTableAdd(name: \"cards\", description: \"Cards placed in canvas zones\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application card ID\", is_required: true, is_unique: true, match_key: true }, { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"zone_id\", type: String, description: \"Zone/column ID containing this card\", update_on_match: true, is_foreign_key: false, is_required: true, is_indexed: true }, { name: \"title\", type: String, description: \"Card title\", update_on_match: true, is_required: true }, { name: \"description\", type: String, description: \"Card rich-text description\", update_on_match: true }, { name: \"sequence\", type: Int, description: \"Display order within the zone\", update_on_match: true }, { name: \"status\", type: String, description: \"Workflow status\", update_on_match: true }, { name: \"priority\", type: String, description: \"Card priority: Low, Medium, High, or Urgent\", update_on_match: true }, { name: \"assignee\", type: String, description: \"Assigned user or team member\", update_on_match: true, is_indexed: true }, { name: \"label\", type: String, description: \"Optional unique card reference label\", update_on_match: true }, { name: \"tags\", type: JSON, description: \"Card tags list\", update_on_match: true }, { name: \"attachments\", type: JSON, description: \"Card attachments: images, links and sheets\", update_on_match: true }, { name: \"checklists\", type: JSON, description: \"Card checklists and their items\", update_on_match: true }, { name: \"start_date\", type: String, description: \"ISO-8601 card start timestamp\", update_on_match: true }, { name: \"due_date\", type: String, description: \"ISO-8601 card due timestamp\", update_on_match: true }, { name: \"due_complete\", type: Boolean, description: \"Whether the card due date is complete\", update_on_match: true }, { name: \"completed_at\", type: String, description: \"ISO-8601 card completion timestamp\", update_on_match: true }, { name: \"history\", type: JSON, description: \"Server-generated card history\", update_on_match: true }, { name: \"linked_canvas_id\", type: String, description: \"Optional linked canvas ID\", update_on_match: true, is_foreign_key: false }, { name: \"is_collapsed\", type: Boolean, description: \"Whether the card body is collapsed\", update_on_match: true }, { name: \"archived\", type: Boolean, description: \"Whether the card is archived\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true, enforced: update, default_value: \"user_id\" }], versioning: false) }") {success message result}} -> step3
+assert step3.DbExecute.success "CREATE CARDS failed; inspect the preceding result"
+end
+set tasks = current.DbTables | FIND(expr: "x.name == 'tasks'")
+if tasks == undefined
+# CREATE TASKS
+db mutation {DbExecute(script:"###> CREATE TASKS\nmutation { DbTableAdd(name: \"tasks\", description: \"Action items belonging to a canvas or card\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application task ID\", is_required: true, is_unique: true, match_key: true }, { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", update_on_match: true, is_indexed: true, is_foreign_key: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"card_uid\", type: String, description: \"Optional parent card application ID\", update_on_match: true, is_indexed: true }, { name: \"title\", type: String, description: \"Task title\", update_on_match: true }, { name: \"description\", type: String, description: \"Task description\", update_on_match: true }, { name: \"assignee\", type: String, description: \"Person or role responsible\", update_on_match: true }, { name: \"due_date\", type: String, description: \"ISO-8601 due date\", update_on_match: true }, { name: \"priority\", type: Int, description: \"Priority (1=Low to 5=Immediate)\", update_on_match: true }, { name: \"status\", type: String, description: \"Workflow status\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step4
+assert step4.DbExecute.success "CREATE TASKS failed; inspect the preceding result"
+end
+set notes = current.DbTables | FIND(expr: "x.name == 'notes'")
+if notes == undefined
+# CREATE NOTES
+db mutation {DbExecute(script:"###> CREATE NOTES\nmutation { DbTableAdd(name: \"notes\", description: \"Notes and review comments on a canvas or card\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application note ID\", is_required: true, is_unique: true, match_key: true }, { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", update_on_match: true, is_indexed: true, is_foreign_key: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"card_uid\", type: String, description: \"Optional parent card application ID\", update_on_match: true, is_indexed: true }, { name: \"title\", type: String, description: \"Note title\", update_on_match: true }, { name: \"author\", type: String, description: \"Note author\", update_on_match: true }, { name: \"description\", type: String, description: \"Note content\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step5
+assert step5.DbExecute.success "CREATE NOTES failed; inspect the preceding result"
+end
+set canvas_features = current.DbTables | FIND(expr: "x.name == 'canvas_features'")
+if canvas_features == undefined
+# CREATE CANVAS_FEATURES
+db mutation {DbExecute(script:"###> CREATE CANVAS_FEATURES\nmutation { DbTableAdd(name: \"canvas_features\", description: \"Features, requirements, constraints, and compliance items\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application feature ID\", is_required: true, is_unique: true, match_key: true }, { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", update_on_match: true, is_indexed: true, is_foreign_key: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"card_uid\", type: String, description: \"Optional parent card application ID\", update_on_match: true, is_indexed: true }, { name: \"title\", type: String, description: \"Feature name\", update_on_match: true }, { name: \"description\", type: String, description: \"Feature description\", update_on_match: true }, { name: \"group_id\", type: String, description: \"Optional feature group\", update_on_match: true, is_foreign_key: false }, { name: \"feature_type\", type: String, description: \"Requirement/feature type\", update_on_match: true }, { name: \"priority\", type: String, description: \"Priority level\", update_on_match: true }, { name: \"status\", type: String, description: \"Implementation status\", update_on_match: true }, { name: \"notes\", type: String, description: \"Additional notes\", update_on_match: true }, { name: \"tags\", type: JSON, description: \"Feature tags\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step6
+assert step6.DbExecute.success "CREATE CANVAS_FEATURES failed; inspect the preceding result"
+end
+set costs = current.DbTables | FIND(expr: "x.name == 'costs'")
+if costs == undefined
+# CREATE COSTS
+db mutation {DbExecute(script:"###> CREATE COSTS\nmutation { DbTableAdd(name: \"costs\", description: \"Budget and cost estimates on a canvas or card\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application cost ID\", is_required: true, is_unique: true, match_key: true }, { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", update_on_match: true, is_indexed: true, is_foreign_key: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"card_uid\", type: String, description: \"Optional parent card application ID\", update_on_match: true, is_indexed: true }, { name: \"title\", type: String, description: \"Cost item title\", update_on_match: true }, { name: \"description\", type: String, description: \"Cost description\", update_on_match: true }, { name: \"cost\", type: Float, description: \"Monetary amount\", update_on_match: true }, { name: \"currency\", type: String, description: \"ISO currency code\", update_on_match: true }, { name: \"frequency\", type: String, description: \"Recurrence frequency\", update_on_match: true }, { name: \"tags\", type: JSON, description: \"Cost tags\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step7
+assert step7.DbExecute.success "CREATE COSTS failed; inspect the preceding result"
+end
+set measures = current.DbTables | FIND(expr: "x.name == 'measures'")
+if measures == undefined
+# CREATE MEASURES
+db mutation {DbExecute(script:"###> CREATE MEASURES\nmutation { DbTableAdd(name: \"measures\", description: \"Metrics and goals tracked on a canvas or card\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application measure ID\", is_required: true, is_unique: true, match_key: true }, { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", update_on_match: true, is_indexed: true, is_foreign_key: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"card_uid\", type: String, description: \"Optional parent card application ID\", update_on_match: true, is_indexed: true }, { name: \"title\", type: String, description: \"Measure name\", update_on_match: true }, { name: \"value\", type: Float, description: \"Current value\", update_on_match: true }, { name: \"min\", type: Float, description: \"Minimum expected value\", update_on_match: true }, { name: \"max\", type: Float, description: \"Maximum expected value\", update_on_match: true }, { name: \"notes\", type: String, description: \"Measure notes\", update_on_match: true }, { name: \"tags\", type: JSON, description: \"Measure tags\", update_on_match: true }, { name: \"on_dashboard\", type: Boolean, description: \"Show on dashboard\", update_on_match: true }, { name: \"is_goal\", type: Boolean, description: \"Whether this measure is a goal\", update_on_match: true }, { name: \"responsible\", type: String, description: \"Responsible person or role\", update_on_match: true }, { name: \"deadline\", type: String, description: \"Target deadline\", update_on_match: true }, { name: \"target\", type: Float, description: \"Goal target value\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step8
+assert step8.DbExecute.success "CREATE MEASURES failed; inspect the preceding result"
+end
+set measure_samples = current.DbTables | FIND(expr: "x.name == 'measure_samples'")
+if measure_samples == undefined
+# CREATE MEASURE_SAMPLES
+db mutation {DbExecute(script:"###> CREATE MEASURE_SAMPLES\nmutation { DbTableAdd(name: \"measure_samples\", description: \"Historical measure observations for dashboard trends\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application sample ID\", is_required: true, is_unique: true, match_key: true }, { name: \"measure_id\", type: ID, description: \"Foreign key to measures\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"canvas_uid\", type: String, description: \"Parent canvas application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"card_uid\", type: String, description: \"Optional parent card application ID\", update_on_match: true }, { name: \"measure_uid\", type: String, description: \"Parent measure application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"title\", type: String, description: \"Measure title at observation time\", update_on_match: true }, { name: \"value\", type: Float, description: \"Observed numeric value\", update_on_match: true }, { name: \"timestamp\", type: String, description: \"ISO-8601 observation timestamp\", update_on_match: true, is_indexed: true }, { name: \"tags\", type: JSON, description: \"Tags at observation time\", update_on_match: true }], versioning: false) }") {success message result}} -> step9
+assert step9.DbExecute.success "CREATE MEASURE_SAMPLES failed; inspect the preceding result"
+end
+set workbooks = current.DbTables | FIND(expr: "x.name == 'workbooks'")
+if workbooks == undefined
+# CREATE WORKBOOKS
+db mutation {DbExecute(script:"###> CREATE WORKBOOKS\nmutation { DbTableAdd(name: \"workbooks\", description: \"Guided learning and task workbooks\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application workbook ID\", is_required: true, is_unique: true, match_key: true }, { name: \"title\", type: String, description: \"Workbook title\", update_on_match: true, is_required: true }, { name: \"description\", type: String, description: \"Workbook description\", update_on_match: true }, { name: \"author\", type: String, description: \"Workbook author\", update_on_match: true }, { name: \"published_year\", type: Int, description: \"Publication year\", update_on_match: true }, { name: \"archived\", type: Boolean, description: \"Whether the workbook is archived\", update_on_match: true }, { name: \"tags\", type: JSON, description: \"Workbook tags for grouping and filtering\", update_on_match: true }, { name: \"series\", type: String, description: \"Optional series name grouping related workbooks\", update_on_match: true, is_indexed: true }, { name: \"level\", type: String, description: \"Audience level: beginner, intermediate, or advanced\", update_on_match: true, is_indexed: true }, { name: \"estimated_minutes\", type: Int, description: \"Estimated completion time in minutes\", update_on_match: true }, { name: \"published_date\", type: String, description: \"Publication or last-updated date (YYYY-MM-DD)\", update_on_match: true }, { name: \"version\", type: String, description: \"Workbook content version\", update_on_match: true }, { name: \"source_url\", type: String, description: \"Origin URL where the workbook came from or receives updates\", update_on_match: true }, { name: \"video_url\", type: String, description: \"Optional YouTube or video walkthrough URL\", update_on_match: true }, { name: \"canvas_uid\", type: String, description: \"Optional linked canvas ID\", update_on_match: true }, { name: \"seed_key\", type: String, description: \"Managed example fixture key\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step10
+assert step10.DbExecute.success "CREATE WORKBOOKS failed; inspect the preceding result"
+end
+set workbook_pages = current.DbTables | FIND(expr: "x.name == 'workbook_pages'")
+if workbook_pages == undefined
+# CREATE WORKBOOK_PAGES
+db mutation {DbExecute(script:"###> CREATE WORKBOOK_PAGES\nmutation { DbTableAdd(name: \"workbook_pages\", description: \"Pages belonging to a workbook\", label: \"title\", fields: [{ name: \"uid\", type: String, description: \"Application workbook page ID\", is_required: true, is_unique: true, match_key: true }, { name: \"workbook_id\", type: ID, description: \"Foreign key to workbooks\", update_on_match: true, is_indexed: true, is_foreign_key: true, cascade: true }, { name: \"workbook_uid\", type: String, description: \"Parent workbook application ID\", update_on_match: true, is_required: true, is_indexed: true }, { name: \"page_number\", type: Int, description: \"1-based page number\", update_on_match: true }, { name: \"title\", type: String, description: \"Page title\", update_on_match: true }, { name: \"description\", type: String, description: \"Page summary\", update_on_match: true }, { name: \"left_content\", type: String, description: \"Left column markdown content\", update_on_match: true }, { name: \"right_content\", type: String, description: \"Right column markdown content\", update_on_match: true }, { name: \"video_url\", type: String, description: \"Optional page-level YouTube or video walkthrough URL\", update_on_match: true }, { name: \"created_at\", type: String, description: \"ISO-8601 creation timestamp\", update_on_match: true }, { name: \"created_by\", type: String, description: \"User ID who created the record\", update_on_match: true }, { name: \"updated_at\", type: String, description: \"ISO-8601 last update timestamp\", update_on_match: true }, { name: \"updated_by\", type: String, description: \"User ID who last updated the record\", update_on_match: true }], versioning: false) }") {success message result}} -> step11
+assert step11.DbExecute.success "CREATE WORKBOOK_PAGES failed; inspect the preceding result"
+end
+set user_preferences = current.DbTables | FIND(expr: "x.name == 'user_preferences'")
+if user_preferences == undefined
+# CREATE USER_PREFERENCES
+db mutation {DbExecute(script:"###> CREATE USER_PREFERENCES\nmutation { DbTableAdd(name: \"user_preferences\", description: \"Personal user profile display name, UI, voice, AI, and dashboard preferences\", label: \"display_name\", fields: [{ name: \"user_id\", type: String, description: \"Authenticated Maicro user ID\", is_required: true, is_unique: true, match_key: true, is_foreign_key: false }, { name: \"display_name\", type: String, description: \"User display name\", update_on_match: true }, { name: \"preferences\", type: JSON, description: \"UI, voice, tool access, and AI model preferences\", update_on_match: true }, { name: \"dashboard_config\", type: JSON, description: \"Personal dashboard chart/filter preferences\", update_on_match: true }, { name: \"last_snapshot_time\", type: String, description: \"Last dashboard snapshot timestamp\", update_on_match: true }], versioning: false) }") {success message result}} -> step12
+assert step12.DbExecute.success "CREATE USER_PREFERENCES failed; inspect the preceding result"
+end
+if cards == undefined
+# LINK CARDS CANVAS_ID
+db mutation {DbExecute(script:"###> LINK CARDS CANVAS_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"cards\", field: { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step13
+assert step13.DbExecute.success "LINK CARDS CANVAS_ID failed; inspect the preceding result"
+end
+if tasks == undefined
+# LINK TASKS CANVAS_ID
+db mutation {DbExecute(script:"###> LINK TASKS CANVAS_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"tasks\", field: { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step14
+assert step14.DbExecute.success "LINK TASKS CANVAS_ID failed; inspect the preceding result"
+end
+if tasks == undefined
+# LINK TASKS CARD_ID
+db mutation {DbExecute(script:"###> LINK TASKS CARD_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"tasks\", field: { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", is_indexed: true, is_foreign_key: true, cascade: false, update_on_match: true } } }) }") {success message result}} -> step15
+assert step15.DbExecute.success "LINK TASKS CARD_ID failed; inspect the preceding result"
+end
+if notes == undefined
+# LINK NOTES CANVAS_ID
+db mutation {DbExecute(script:"###> LINK NOTES CANVAS_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"notes\", field: { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step16
+assert step16.DbExecute.success "LINK NOTES CANVAS_ID failed; inspect the preceding result"
+end
+if notes == undefined
+# LINK NOTES CARD_ID
+db mutation {DbExecute(script:"###> LINK NOTES CARD_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"notes\", field: { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", is_indexed: true, is_foreign_key: true, cascade: false, update_on_match: true } } }) }") {success message result}} -> step17
+assert step17.DbExecute.success "LINK NOTES CARD_ID failed; inspect the preceding result"
+end
+if canvas_features == undefined
+# LINK CANVAS_FEATURES CANVAS_ID
+db mutation {DbExecute(script:"###> LINK CANVAS_FEATURES CANVAS_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"canvas_features\", field: { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step18
+assert step18.DbExecute.success "LINK CANVAS_FEATURES CANVAS_ID failed; inspect the preceding result"
+end
+if canvas_features == undefined
+# LINK CANVAS_FEATURES CARD_ID
+db mutation {DbExecute(script:"###> LINK CANVAS_FEATURES CARD_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"canvas_features\", field: { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", is_indexed: true, is_foreign_key: true, cascade: false, update_on_match: true } } }) }") {success message result}} -> step19
+assert step19.DbExecute.success "LINK CANVAS_FEATURES CARD_ID failed; inspect the preceding result"
+end
+if costs == undefined
+# LINK COSTS CANVAS_ID
+db mutation {DbExecute(script:"###> LINK COSTS CANVAS_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"costs\", field: { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step20
+assert step20.DbExecute.success "LINK COSTS CANVAS_ID failed; inspect the preceding result"
+end
+if costs == undefined
+# LINK COSTS CARD_ID
+db mutation {DbExecute(script:"###> LINK COSTS CARD_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"costs\", field: { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", is_indexed: true, is_foreign_key: true, cascade: false, update_on_match: true } } }) }") {success message result}} -> step21
+assert step21.DbExecute.success "LINK COSTS CARD_ID failed; inspect the preceding result"
+end
+if measures == undefined
+# LINK MEASURES CANVAS_ID
+db mutation {DbExecute(script:"###> LINK MEASURES CANVAS_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"measures\", field: { name: \"canvas_id\", type: ID, description: \"Foreign key to canvases\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step22
+assert step22.DbExecute.success "LINK MEASURES CANVAS_ID failed; inspect the preceding result"
+end
+if measures == undefined
+# LINK MEASURES CARD_ID
+db mutation {DbExecute(script:"###> LINK MEASURES CARD_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"measures\", field: { name: \"card_id\", type: ID, description: \"Optional foreign key to cards\", is_indexed: true, is_foreign_key: true, cascade: false, update_on_match: true } } }) }") {success message result}} -> step23
+assert step23.DbExecute.success "LINK MEASURES CARD_ID failed; inspect the preceding result"
+end
+if measure_samples == undefined
+# LINK MEASURE_SAMPLES MEASURE_ID
+db mutation {DbExecute(script:"###> LINK MEASURE_SAMPLES MEASURE_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"measure_samples\", field: { name: \"measure_id\", type: ID, description: \"Foreign key to measures\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step24
+assert step24.DbExecute.success "LINK MEASURE_SAMPLES MEASURE_ID failed; inspect the preceding result"
+end
+if workbook_pages == undefined
+# LINK WORKBOOK_PAGES WORKBOOK_ID
+db mutation {DbExecute(script:"###> LINK WORKBOOK_PAGES WORKBOOK_ID\nmutation { DbTableJoin(join: { oneToMany: { sourceTable: \"workbook_pages\", field: { name: \"workbook_id\", type: ID, description: \"Foreign key to workbooks\", is_indexed: true, is_foreign_key: true, cascade: true, update_on_match: true } } }) }") {success message result}} -> step25
+assert step25.DbExecute.success "LINK WORKBOOK_PAGES WORKBOOK_ID failed; inspect the preceding result"
+end
+# RELOAD CANVAS TABLES
+db mutation {DbExecute(script:"###> RELOAD CANVAS TABLES\nmutation { DbReload }") {success message result}} -> step26
+assert step26.DbExecute.success "RELOAD CANVAS TABLES failed; inspect the preceding result"
+if canvas_revisions == undefined
+# ENABLE CANVAS REVISIONS
+db mutation {DbExecute(script:"###> ENABLE CANVAS REVISIONS\nmutation { DbEnableVersioning(table_name: \"canvas_revisions\") }") {success message result}} -> step27
+assert step27.DbExecute.success "ENABLE CANVAS REVISIONS failed; inspect the preceding result"
+end
+# RELOAD REVISION SCHEMA
+db mutation {DbExecute(script:"###> RELOAD REVISION SCHEMA\nmutation { DbReload }") {success message result}} -> step28
+assert step28.DbExecute.success "RELOAD REVISION SCHEMA failed; inspect the preceding result"
+if user_preferences == undefined
+# PROTECT USER PREFERENCES
+db mutation {DbExecute(script:"###> PROTECT USER PREFERENCES\nmutation { EnforcedFilterAdd(input: { table_name: \"user_preferences\", filter_name: \"user_isolation_filter\", field_name: \"user_id\", operator: eq, computed_value: \"user_id\", description: \"Restrict user_preferences to the authenticated user\" }) { filter_id status } }") {success message result}} -> step29
+assert step29.DbExecute.success "PROTECT USER PREFERENCES failed; inspect the preceding result"
+end
+set canvasRole = current.AuthRoles | FIND(expr: "x.name == 'canvas_user'")
+if canvasRole == undefined
+# CREATE CANVAS USER ROLE
+db mutation {DbExecute(script:"###> CREATE CANVAS USER ROLE\nmutation { AuthRoleAdd(input: { name: \"canvas_user\", description: \"Canvas application user\", permissions: [\"auth:profile:read\", \"ai:chat\", \"files:read\", \"files:write\", \"files:delete\", \"sheets:read\", \"sheets:create\", \"sheets:update\", \"sheets:delete\", \"canvas_revisions:read\", \"canvas_revisions:create\", \"canvas_revisions:update\", \"canvases:read\", \"canvases:create\", \"canvases:update\", \"canvases:delete\", \"cards:read\", \"cards:create\", \"cards:update\", \"cards:delete\", \"tasks:read\", \"tasks:create\", \"tasks:update\", \"tasks:delete\", \"notes:read\", \"notes:create\", \"notes:update\", \"notes:delete\", \"canvas_features:read\", \"canvas_features:create\", \"canvas_features:update\", \"canvas_features:delete\", \"costs:read\", \"costs:create\", \"costs:update\", \"costs:delete\", \"measures:read\", \"measures:create\", \"measures:update\", \"measures:delete\", \"measure_samples:read\", \"measure_samples:create\", \"measure_samples:update\", \"measure_samples:delete\", \"workbooks:read\", \"workbooks:create\", \"workbooks:update\", \"workbooks:delete\", \"workbook_pages:read\", \"workbook_pages:create\", \"workbook_pages:update\", \"workbook_pages:delete\", \"user_preferences:read\", \"user_preferences:create\", \"user_preferences:update\", \"user_preferences:delete\"] }) { id } }") {success message result}} -> step30
+assert step30.DbExecute.success "CREATE CANVAS USER ROLE failed; inspect the preceding result"
+end
+# RELOAD CANVAS OPERATIONS
+db mutation {DbExecute(script:"###> RELOAD CANVAS OPERATIONS\nmutation { DbReload }") {success message result}} -> step31
+assert step31.DbExecute.success "RELOAD CANVAS OPERATIONS failed; inspect the preceding result"
+set module = current.PrjFileTree | FIND(expr: "x.name == 'canvasWorkbooks.ts'")
+if module == undefined
+ db query {PrjFile(folder:"scripts",path:"extensions/canvas.extension/modules/canvasWorkbooks.ts")} -> moduleSource
+ db mutation {PrjFileCreate(folder:"modules",path:"canvasWorkbooks.ts",type:"file",content:"""{{moduleSource.PrjFile}}"""){success message}} -> moduleSave
+ assert moduleSave.PrjFileCreate.success "Canvas module creation failed"
+end
+set module = current.PrjFileTree | FIND(expr: "x.name == 'canvasBoards.ts'")
+if module == undefined
+ db query {PrjFile(folder:"scripts",path:"extensions/canvas.extension/modules/canvasBoards.ts")} -> moduleSource
+ db mutation {PrjFileCreate(folder:"modules",path:"canvasBoards.ts",type:"file",content:"""{{moduleSource.PrjFile}}"""){success message}} -> moduleSave
+ assert moduleSave.PrjFileCreate.success "Canvas module creation failed"
+end
+set module = current.PrjFileTree | FIND(expr: "x.name == 'canvasDashboard.ts'")
+if module == undefined
+ db query {PrjFile(folder:"scripts",path:"extensions/canvas.extension/modules/canvasDashboard.ts")} -> moduleSource
+ db mutation {PrjFileCreate(folder:"modules",path:"canvasDashboard.ts",type:"file",content:"""{{moduleSource.PrjFile}}"""){success message}} -> moduleSave
+ assert moduleSave.PrjFileCreate.success "Canvas module creation failed"
+end
+db mutation {DbReload} -> reload
+emit "Canvas resources prepared; verify the extension contracts before creating story data"

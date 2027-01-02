@@ -1,0 +1,20 @@
+#!maicro
+#---
+# title: Verify shared learning assets
+# description: Fail explicitly if representative identity, import or wiki assets are missing.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [setup, foundation]
+#---
+
+###> CHECK SHARED ASSET CANARIES
+#{
+# Missing files raise an error, rather than returning a success-shaped empty inventory.
+# AU_DL_GOOD_QUALITY.jpg is the Drivers License example used by document lessons.
+#}
+query VerifySharedAssets {
+ identity:File(path:"maicroverse/au_identity/AU_DL_GOOD_QUALITY.jpg") { metadata { id path file_size } }
+ customers:File(path:"maicroverse/customer_orders/customers.csv") { metadata { id path file_size } }
+ weather:File(path:"maicroverse/weather/weather_readings.jsonl") { metadata { id path file_size } }
+ wiki:File(path:"maicroverse/wiki/home/station-overview.jpg") { metadata { id path file_size } }
+}

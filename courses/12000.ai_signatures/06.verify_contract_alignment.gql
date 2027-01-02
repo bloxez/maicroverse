@@ -1,7 +1,7 @@
 #!maicro
 #---
 # title: Verify Contract Alignment
-# description: Validates happy-path execution and demonstrates contract enforcement with an intentional invalid input.
+# description: Runs a valid case and an intentionally invalid input to inspect runtime behavior.
 # difficulty: intermediate
 # estimated_time: 2m
 # tags:
@@ -16,7 +16,7 @@
 #}
 mutation ExecuteValidPayload {
   ExecuteSignature(
-    signatureId: "sig12001_classify_support"
+    signatureId: "SIG12001_CLASSIFY_SUPPORT"
     input: {
       ticketText: "Customer cannot access billing statements from the portal."
       customerId: "CUST-12001-B"
@@ -28,7 +28,7 @@ mutation ExecuteValidPayload {
 
 ###> SWITCH TO CONTINUE MODE FOR EXPECTED FAILURE DEMO
 #{
-# Allows the next step to surface a contract error without aborting the lesson.
+# Allows the next step to surface an error without aborting the lesson.
 #}
 mutation EnableContinueMode {
   OnError(continueOnError: true) {
@@ -38,14 +38,14 @@ mutation EnableContinueMode {
   }
 }
 
-###> INTENTIONAL INVALID PAYLOAD (EXPECTED ERROR)
+###> INTENTIONAL INVALID PAYLOAD (ERROR MAY OCCUR)
 #{
 # Intentionally omits required fields (`channel`, `productArea`) to show
-# contract validation behavior. The script continues by design.
+# runtime behavior. This may reach the AI provider; the script continues by design.
 #}
 mutation ExecuteInvalidPayload {
   ExecuteSignature(
-    signatureId: "sig12001_classify_support"
+    signatureId: "SIG12001_CLASSIFY_SUPPORT"
     input: {
       ticketText: "The app crashed after login."
     }
@@ -54,10 +54,10 @@ mutation ExecuteInvalidPayload {
 
 ###> INSPECT LAST ERROR RECORD
 #{
-# Captures the expected validation failure details from script state.
+# Shows the last captured error if the runtime rejected the invalid input.
 #}
 query InspectLastError {
-  LastError
+  LastError { blockName message timestamp }
 }
 
 ###> RETURN TO FAIL-FAST MODE

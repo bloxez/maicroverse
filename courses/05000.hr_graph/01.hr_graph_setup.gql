@@ -12,12 +12,24 @@
 ###> GRAPH BOOTSTRAP
 #{
 # ## Enable Cypher & Create Graph
-# Enables Apache AGE and creates the `hr` graph.
+# Requires shared AGE support and creates `hr_graph` if missing.
 #}
 mutation Bootstrap {
   DbExecute(path: "scripts/courses/05000.hr_graph/02.graph_bootstrap.gql") {
     success message result
   }
+}
+
+###> REQUIRE AN EMPTY GRAPH
+#{
+# Refuse to seed an existing graph; run the optional reset only with approval.
+#}
+query HrGraphStats { hrGraphStats: DbGraphStats(graph: "hr_graph") { nodeCount edgeCount } }
+
+###> CHECK GRAPH IS EMPTY
+query CheckHrGraphEmpty {
+  nodes: AssertOrThrow(actual: "{{hrGraphStats.nodeCount}}", op: "eq", expected: "0", message: "hr_graph already contains nodes; preserve them or explicitly reset the graph") { success message }
+  edges: AssertOrThrow(actual: "{{hrGraphStats.edgeCount}}", op: "eq", expected: "0", message: "hr_graph already contains edges; preserve them or explicitly reset the graph") { success message }
 }
 
 ###> REGISTER WRAPPERS

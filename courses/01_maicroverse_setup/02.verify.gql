@@ -1,0 +1,22 @@
+#!maicro
+#---
+# title: Verify the shared learning foundation
+# description: Verify content exists, not merely that setup scripts returned success.
+# difficulty: beginner
+# estimated_time: 3m
+# tags: [foundation, setup]
+#---
+
+###> VERIFY SHARED FILES
+#{
+# The shared file script opens representative identity, import and wiki assets by their stored paths.
+# stepinto: scripts/courses/01_maicroverse_setup/20.storage/02.verify_shared_files.gql
+#}
+mutation VerifyStorage {DbExecute(path:"scripts/courses/01_maicroverse_setup/20.storage/02.verify_shared_files.gql"){success message result}}
+###> INSPECT SHARED STORY RESOURCES
+#{
+# Administrator view of catalog, files, teams, forms, signatures and extension modules.
+#}
+query FoundationResources {readers:readersCount authors:authorsCount books:booksCount reviews:reviewsCount notes:team_notesCount AuthTeams {name} FormDefinitions {id name title} Signatures {id} DbTables {name} DbGraphs canvasBoards}
+###> CHECK CATALOG CONTENT
+query VerifyCatalog {AssertOrThrow(actual:"{{books.count}}",op:"ge",expected:"1",message:"Book Club catalog is missing"){success}}

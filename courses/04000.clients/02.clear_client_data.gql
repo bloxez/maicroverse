@@ -1,7 +1,7 @@
 #!maicro
 #---
 # title: Clear Client Data
-# description: Remove seeded client rows and reset the linked drivers license document to a clean state.
+# description: Explicitly remove all client rows; shared document assets are not modified.
 # difficulty: beginner
 # estimated_time: 1m
 # tags:
@@ -22,30 +22,6 @@ mutation EnableContinueOnError {
 ###> DELETE CLIENT ROWS
 mutation DeleteClientRows {
   DbDeleteAllData(name: "clients")
-}
-
-###> RESET DRIVER'S LICENSE DOCUMENT AI DATA
-mutation ResetDriversLicenseDocument {
-  FileResetAnalysis(id: "82") {
-    id
-    path
-    ai_results
-    text_indexed
-  }
-}
-
-###> CLEAR DOCUMENT LINK
-mutation ClearDocumentLink {
-  FileUpdate(
-    id: "82"
-    custom_fields: {
-      client_id: ""
-      reader_id: ""
-    }
-  ) {
-    id
-    metadata
-  }
 }
 
 ###> RESTORE FAIL-FAST MODE

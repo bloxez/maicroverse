@@ -1,0 +1,217 @@
+#!maicro
+#---
+# title: mAIcroverse: one shared learning foundation
+# description: Prepare shared settings, assets, extensions and story datasets once; courses then teach against them.
+# difficulty: beginner
+# estimated_time: 3m
+# tags: [foundation, setup]
+#---
+
+###> INSTANCE ADMIN AND SSO PREFLIGHT
+#{
+# Run in a learning Instance with Instance administrator permissions. Directory accounts are managed separately by the SSO administrator.
+# No global reset, password reset, public registration, recurring jobs or browser sessions are part of setup.
+#}
+query FoundationPreflight {method:AuthSignInMethod}
+###> CHECK SSO
+query VerifySso {AssertOrThrow(actual:"{{method}}",op:"eq",expected:"sso",message:"The course foundation requires an SSO Instance."){success}}
+
+###> STEP 1 - ENABLE SHARED SERVICES
+#{
+# Enable File Storage, search, jobs and graphs without resetting any story.
+# stepinto: scripts/courses/01_maicroverse_setup/10.platform/01.features.gql
+#}
+#"
+# Enable File Storage, search, jobs and graphs without resetting any story.
+#"
+mutation FoundationStep1 {step1:DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/01.features.gql"){success message result}}
+###> CHECK STEP 1
+query CheckStep1 {AssertOrThrow(actual:"{{step1.success}}",op:"eq",expected:"true",message:"10.platform/01.features.gql failed; inspect the preceding result."){success}}
+
+###> STEP 2 - FETCH SHARED TEST CONTENT
+#{
+# One source for AU identity images, audio, customer/orders, Sheets sources, weather and wiki media. Existing files are preserved.
+# stepinto: scripts/courses/01_maicroverse_setup/20.storage/01.fetch_shared_files.gql
+#}
+#"
+# One source for AU identity images, audio, customer/orders, Sheets sources, weather and wiki media. Existing files are preserved.
+#"
+mutation FoundationStep2 {step2:DbExecute(path:"scripts/courses/01_maicroverse_setup/20.storage/01.fetch_shared_files.gql"){success message result}}
+###> CHECK STEP 2
+query CheckStep2 {AssertOrThrow(actual:"{{step2.success}}",op:"eq",expected:"true",message:"20.storage/01.fetch_shared_files.gql failed; inspect the preceding result."){success}}
+
+###> STEP 3 - VERIFY THE FILE CANARIES
+#{
+# Open the Drivers License image and other representative files. A no-op download must still pass these checks.
+# stepinto: scripts/courses/01_maicroverse_setup/20.storage/02.verify_shared_files.gql
+#}
+#"
+# Open the Drivers License image and other representative files. A no-op download must still pass these checks.
+#"
+mutation FoundationStep3 {step3:DbExecute(path:"scripts/courses/01_maicroverse_setup/20.storage/02.verify_shared_files.gql"){success message result}}
+###> CHECK STEP 3
+query CheckStep3 {AssertOrThrow(actual:"{{step3.success}}",op:"eq",expected:"true",message:"20.storage/02.verify_shared_files.gql failed; inspect the preceding result."){success}}
+
+###> STEP 4 - ENSURE AI CONFIGURATION
+#{
+# Register missing shared models/tasks without replacing configured definitions or running inference. Provider credentials are deployment prerequisites.
+# stepinto: scripts/courses/01_maicroverse_setup/10.platform/02.ai_models.gql
+#}
+#"
+# Register missing shared models/tasks without replacing configured definitions or running inference. Provider credentials are deployment prerequisites.
+#"
+mutation FoundationStep4 {step4:DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/02.ai_models.gql"){success message result}}
+###> CHECK STEP 4
+query CheckStep4 {AssertOrThrow(actual:"{{step4.success}}",op:"eq",expected:"true",message:"10.platform/02.ai_models.gql failed; inspect the preceding result."){success}}
+
+###> STEP 5 - ENSURE DOCUMENT SCHEMA
+#{
+# Register only missing DriversLicense and document-type definitions used across AI and client lessons.
+# stepinto: scripts/courses/01_maicroverse_setup/10.platform/04.document_types.flow
+#}
+#"
+# Register only missing DriversLicense and document-type definitions used across AI and client lessons.
+#"
+mutation FoundationStep5 {step5:DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/04.document_types.flow"){success message result}}
+###> CHECK STEP 5
+query CheckStep5 {AssertOrThrow(actual:"{{step5.success}}",op:"eq",expected:"true",message:"10.platform/04.document_types.flow failed; inspect the preceding result."){success}}
+###> CHECK FLOW 5
+query CheckFlow5 {AssertOrThrow(actual:"{{step5.result.success}}",op:"eq",expected:"true",message:"10.platform/04.document_types.flow failed; inspect result.error."){success}}
+
+###> STEP 6 - ENSURE SHARED EXTENSIONS
+#{
+# Repair only missing canonical Canvas resources and verify operation contracts; retain existing modules and data.
+# stepinto: scripts/courses/01_maicroverse_setup/30.extensions/01.canvas.gql
+#}
+#"
+# Repair only missing canonical Canvas resources and verify operation contracts; retain existing modules and data.
+#"
+mutation FoundationStep6 {step6:DbExecute(path:"scripts/courses/01_maicroverse_setup/30.extensions/01.canvas.gql"){success message result}}
+###> CHECK STEP 6
+query CheckStep6 {AssertOrThrow(actual:"{{step6.success}}",op:"eq",expected:"true",message:"30.extensions/01.canvas.gql failed; inspect the preceding result."){success}}
+
+###> STEP 7 - PREPARE BOOK CLUB
+#{
+# Preserve populated catalogs; create missing schema/empty seed, graph links and SSO memberships without local accounts or full resets.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/01.book_club.flow
+#}
+#"
+# Preserve populated catalogs; create missing schema/empty seed, graph links and SSO memberships without local accounts or full resets.
+#"
+mutation FoundationStep7 {step7:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/01.book_club.flow"){success message result}}
+###> CHECK STEP 7
+query CheckStep7 {AssertOrThrow(actual:"{{step7.success}}",op:"eq",expected:"true",message:"40.stories/01.book_club.flow failed; inspect the preceding result."){success}}
+###> CHECK FLOW 7
+query CheckFlow7 {AssertOrThrow(actual:"{{step7.result.success}}",op:"eq",expected:"true",message:"40.stories/01.book_club.flow failed; inspect result.error."){success}}
+
+###> STEP 8 - PREPARE CUSTOMER AND WEATHER DATA
+#{
+# Import only absent datasets and apply the initial patches once. Existing tables and learner edits are retained.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/03.import_data.flow
+#}
+#"
+# Import only absent datasets and apply the initial patches once. Existing tables and learner edits are retained.
+#"
+mutation FoundationStep8 {step8:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/03.import_data.flow"){success message result}}
+###> CHECK STEP 8
+query CheckStep8 {AssertOrThrow(actual:"{{step8.success}}",op:"eq",expected:"true",message:"40.stories/03.import_data.flow failed; inspect the preceding result."){success}}
+###> CHECK FLOW 8
+query CheckFlow8 {AssertOrThrow(actual:"{{step8.result.success}}",op:"eq",expected:"true",message:"40.stories/03.import_data.flow failed; inspect result.error."){success}}
+
+###> STEP 9 - PREPARE CLIENT DOCUMENT STORY
+#{
+# Prepare clients and connect the shared identity document without running AI analysis.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/04.clients.gql
+#}
+#"
+# Prepare clients and connect the shared identity document without running AI analysis.
+#"
+mutation FoundationStep9 {step9:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/04.clients.gql"){success message result}}
+###> CHECK STEP 9
+query CheckStep9 {AssertOrThrow(actual:"{{step9.success}}",op:"eq",expected:"true",message:"40.stories/04.clients.gql failed; inspect the preceding result."){success}}
+
+###> STEP 10 - PREPARE AUTOMATION SCAFFOLD
+#{
+# Use an isolated cron_weather_readings table; do not schedule jobs or delete any existing schedules.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/05.cron.gql
+#}
+#"
+# Use an isolated cron_weather_readings table; do not schedule jobs or delete any existing schedules.
+#"
+mutation FoundationStep10 {step10:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/05.cron.gql"){success message result}}
+###> CHECK STEP 10
+query CheckStep10 {AssertOrThrow(actual:"{{step10.success}}",op:"eq",expected:"true",message:"40.stories/05.cron.gql failed; inspect the preceding result."){success}}
+
+###> STEP 11 - PREPARE HR GRAPH
+#{
+# Create and seed the absent HR graph; preserve an existing graph and verify its operations.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/06.hr_graph.gql
+#}
+#"
+# Create and seed the absent HR graph; preserve an existing graph and verify its operations.
+#"
+mutation FoundationStep11 {step11:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/06.hr_graph.gql"){success message result}}
+###> CHECK STEP 11
+query CheckStep11 {AssertOrThrow(actual:"{{step11.success}}",op:"eq",expected:"true",message:"40.stories/06.hr_graph.gql failed; inspect the preceding result."){success}}
+
+###> STEP 12 - PREPARE GIS STORY
+#{
+# Prepare absent GIS tables/graph together; fail explicitly on partial resources instead of resetting other data.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/07.gis.gql
+#}
+#"
+# Prepare absent GIS tables/graph together; fail explicitly on partial resources instead of resetting other data.
+#"
+mutation FoundationStep12 {step12:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/07.gis.gql"){success message result}}
+###> CHECK STEP 12
+query CheckStep12 {AssertOrThrow(actual:"{{step12.success}}",op:"eq",expected:"true",message:"40.stories/07.gis.gql failed; inspect the preceding result."){success}}
+
+###> STEP 13 - PREPARE INTAKE FORM
+#{
+# Create the missing intake form and sample submissions while retaining existing definitions and responses.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/08.forms.flow
+#}
+#"
+# Create the missing intake form and sample submissions while retaining existing definitions and responses.
+#"
+mutation FoundationStep13 {step13:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/08.forms.flow"){success message result}}
+###> CHECK STEP 13
+query CheckStep13 {AssertOrThrow(actual:"{{step13.success}}",op:"eq",expected:"true",message:"40.stories/08.forms.flow failed; inspect the preceding result."){success}}
+###> CHECK FLOW 13
+query CheckFlow13 {AssertOrThrow(actual:"{{step13.result.success}}",op:"eq",expected:"true",message:"40.stories/08.forms.flow failed; inspect result.error."){success}}
+
+###> STEP 14 - REGISTER TYPED SIGNATURES
+#{
+# Prepare reusable type/signature definitions without calling providers or executing negative-case lessons.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/09.signatures.gql
+#}
+#"
+# Prepare reusable type/signature definitions without calling providers or executing negative-case lessons.
+#"
+mutation FoundationStep14 {step14:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/09.signatures.gql"){success message result}}
+###> CHECK STEP 14
+query CheckStep14 {AssertOrThrow(actual:"{{step14.success}}",op:"eq",expected:"true",message:"40.stories/09.signatures.gql failed; inspect the preceding result."){success}}
+
+###> STEP 15 - PREPARE HARBOUR COLLABORATION
+#{
+# Use existing verified SSO accounts to prepare connected Apps content, preserving files, workbooks and matching activity.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/02.apps.gql
+#}
+#"
+# Use existing verified SSO accounts to prepare connected Apps content, preserving files, workbooks and matching activity.
+#"
+mutation FoundationStep15 {step15:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/02.apps.gql"){success message result}}
+###> CHECK STEP 15
+query CheckStep15 {AssertOrThrow(actual:"{{step15.success}}",op:"eq",expected:"true",message:"40.stories/02.apps.gql failed; inspect the preceding result."){success}}
+
+###> STEP 16 - VERIFY THE FOUNDATION
+#{
+# Check the shared file canaries, catalogs and available story APIs before starting lessons.
+# stepinto: scripts/courses/01_maicroverse_setup/02.verify.gql
+#}
+#"
+# Check the shared file canaries, catalogs and available story APIs before starting lessons.
+#"
+mutation FoundationStep16 {step16:DbExecute(path:"scripts/courses/01_maicroverse_setup/02.verify.gql"){success message result}}
+###> CHECK STEP 16
+query CheckStep16 {AssertOrThrow(actual:"{{step16.success}}",op:"eq",expected:"true",message:"02.verify.gql failed; inspect the preceding result."){success}}

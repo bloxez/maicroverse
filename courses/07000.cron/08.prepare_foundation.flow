@@ -1,0 +1,55 @@
+# Preparation only: no job deletion, scheduling, table deletion or external calls.
+start
+set wrapperExists = false
+set tableExists = false
+set changed = false
+db query { ApiWrappers { name operation endpoint method } DbTables { name fields { name type is_required } } } -> current
+foreach wrapper in current.ApiWrappers
+  if wrapper.name == "GetWeather"
+    set wrapperExists = true
+    assert wrapper.operation == "QUERY" "GetWeather has an incompatible operation"
+    assert wrapper.method == "GET" "GetWeather has an incompatible method"
+    assert wrapper.endpoint == "https://api.open-meteo.com/v1/forecast" "GetWeather has an incompatible endpoint"
+  end
+end
+foreach table in current.DbTables
+  if table.name == "cron_weather_readings"
+    set tableExists = true
+    set locationFound = false
+    set temperatureFound = false
+    set timestampFound = false
+    foreach field in table.fields
+      if field.name == "location"
+        set locationFound = true
+        assert field.type == "String" "Incompatible location type"
+        assert field.is_required == true "location must be required"
+      end
+      if field.name == "temperature"
+        set temperatureFound = true
+        assert field.type == "Float" "Incompatible temperature type"
+        assert field.is_required == true "temperature must be required"
+      end
+      if field.name == "timestamp"
+        set timestampFound = true
+        assert field.type == "Timestamp" "Incompatible timestamp type"
+        assert field.is_required == true "timestamp must be required"
+      end
+    end
+    assert locationFound == true "cron_weather_readings.location is missing"
+    assert temperatureFound == true "cron_weather_readings.temperature is missing"
+    assert timestampFound == true "cron_weather_readings.timestamp is missing"
+  end
+end
+if wrapperExists == false
+  db mutation CreateWeatherWrapper { ApiWrap( name: "GetWeather" operation: "QUERY" endpoint: "https://api.open-meteo.com/v1/forecast" method: "GET" inputs: [ { name: "latitude", type: "Float!", description: "Location latitude" } { name: "longitude", type: "Float!", description: "Location longitude" } { name: "current", type: "String", description: "Comma-separated weather fields" } ] outputs: [ { name: "latitude", type: "Float", description: "Location latitude" } { name: "longitude", type: "Float", description: "Location longitude" } { name: "current", type: "JSON", description: "Current weather payload" } ] ) { success name message } } -> createdWrapper
+  assert createdWrapper.ApiWrap.success == true "GetWeather registration failed"
+  set changed = true
+end
+if tableExists == false
+  db mutation CreateWeatherTable { DbTableAdd( name: "cron_weather_readings" description: "Stores periodic weather readings from scheduled jobs" fields: [ { name: "location", type: String, is_required: true, description: "City name" } { name: "temperature", type: Float, is_required: true, description: "Temperature in Celsius" } { name: "timestamp", type: Timestamp, is_required: true, description: "Source timestamp" } ] ) } -> createdTable
+  set changed = true
+end
+if changed == true
+  db mutation { DbReload } -> reload
+end
+return current

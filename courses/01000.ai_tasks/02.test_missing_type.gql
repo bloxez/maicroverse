@@ -29,7 +29,7 @@ Content to extract from:
 {content}
 """
       output_mode: "graphql_type"
-      graphql_type: "DriversLicense"
+      graphql_type: "CourseMissingDriversLicenseType"
     }
   ) {
     success

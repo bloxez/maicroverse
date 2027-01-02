@@ -1,77 +1,36 @@
 #!maicro
 #---
-# title: Clients Full Demo
-# description: Full clients-and-drivers-license demo, from clean reset through synced relationship query output.
+# title: Clients Foundation Preparation
+# description: Safely prepare client records and document relationship without reset or AI analysis.
 # difficulty: beginner
 # estimated_time: 3m
 # tags:
-#   - database
-#   - graphql
-#   - seed
 #   - clients
+#   - setup
 #---
 
-###> CLEAR CLIENT DATA
+###> PREPARE CLIENTS FOUNDATION
 #{
-# ## Reset Data
-# Clears any prior client rows and resets the linked drivers license file so the demo can be rerun cleanly.
+# Creates missing prerequisites, seeds only an empty table, preserves unrelated
+# relationships and links the shared license only if it is not already linked.
+# The shared foundation must first provide the license image and vision model.
+# stepinto: scripts/courses/04000.clients/09.prepare_foundation.flow
 #}
-mutation ClearClientData {
-  DbExecute(path: "scripts/courses/04000.clients/02.clear_client_data.gql") {
+mutation PrepareClients {
+  DbExecute(path: "scripts/courses/04000.clients/09.prepare_foundation.flow") {
     success
     message
     result
   }
 }
 
-###> CREATE CLIENT TABLE
+###> VERIFY FOUNDATION RESULT
 #{
-# Creates the `clients` table and reloads GraphQL schema so generated CRUD APIs are immediately available.
+# DbExecute can succeed even when a nested flow reports failure.
 #}
-mutation CreateClientsTable {
-  DbExecute(path: "scripts/courses/04000.clients/03.create_clients_table.gql") {
-    success
-    message
-    result
-  }
+query VerifyFoundation {
+  outer: AssertOrThrow(actual: "{{DbExecute.success}}", op: "eq", expected: "true", message: "Clients preparation could not execute") { success message }
+  inner: AssertOrThrow(actual: "{{DbExecute.result.success}}", op: "eq", expected: "true", message: "Clients preparation failed; inspect the flow result") { success message }
 }
 
-###> SEED CLIENT RECORDS
-#{
-# ## Seed Data
-# Inserts realistic demo clients that can be referenced by forms and documents later.
-#}
-mutation SeedClients {
-  DbExecute(path: "scripts/courses/04000.clients/04.seed_clients.gql") {
-    success
-    message
-    result
-  }
-}
-
-###> VERIFY CLIENT SETUP
-#{
-# ## Validate Setup
-# Confirms `clients` exists and returns a sample of seeded rows.
-#}
-mutation Verify {
-  DbExecute(path: "scripts/courses/04000.clients/05.verify_clients.gql") {
-    success
-    message
-    result
-  }
-}
-
-###> RUN DRIVERS LICENSE DOCUMENT DEMO
-#{
-# ## Document Relationship Demo
-# Configures the DriversLicense type, links document 82 to the first client, rebuilds AI output, and verifies typed traversal.
-#}
-mutation RunDriversLicenseDemo {
-  DbExecute(path: "scripts/courses/04000.clients/06.clients_documents_demo.gql") {
-    success
-    message
-    result
-  }
-}
-
+# To explore reset or AI analysis explicitly, run the individual lesson scripts.

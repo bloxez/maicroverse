@@ -17,7 +17,7 @@
 # Clears demo signatures and supporting custom types from earlier runs.
 #}
 mutation Reset {
-  DbExecute(path: "scripts/courses/12001.ai_signatures/02.reset_signatures_and_types.gql") {
+  DbExecute(path: "scripts/courses/12000.ai_signatures/02.reset_signatures_and_types.gql") {
     success
     message
     result
@@ -29,7 +29,7 @@ mutation Reset {
 # Creates the explicit contract layer used by the signatures in this course.
 #}
 mutation RegisterTypes {
-  DbExecute(path: "scripts/courses/12001.ai_signatures/03.register_supporting_types.gql") {
+  DbExecute(path: "scripts/courses/12000.ai_signatures/03.register_supporting_types.gql") {
     success
     message
     result
@@ -41,7 +41,7 @@ mutation RegisterTypes {
 # Creates two signatures and executes them with real payloads.
 #}
 mutation CreateAndExecute {
-  DbExecute(path: "scripts/courses/12001.ai_signatures/04.create_and_execute_signatures.gql") {
+  DbExecute(path: "scripts/courses/12000.ai_signatures/04.create_and_execute_signatures.gql") {
     success
     message
     result
@@ -53,7 +53,7 @@ mutation CreateAndExecute {
 # Demonstrates observability and lifecycle management for signatures.
 #}
 mutation InspectAndEvolve {
-  DbExecute(path: "scripts/courses/12001.ai_signatures/05.inspect_and_evolve_signatures.gql") {
+  DbExecute(path: "scripts/courses/12000.ai_signatures/05.inspect_and_evolve_signatures.gql") {
     success
     message
     result
@@ -62,10 +62,10 @@ mutation InspectAndEvolve {
 
 ###> VERIFY CONTRACT ALIGNMENT
 #{
-# Runs a success case and a controlled failure case to show schema contract enforcement.
+# Runs a valid case and an intentionally invalid input; behavior depends on the runtime and provider.
 #}
 mutation VerifyAlignment {
-  DbExecute(path: "scripts/courses/12001.ai_signatures/06.verify_contract_alignment.gql") {
+  DbExecute(path: "scripts/courses/12000.ai_signatures/06.verify_contract_alignment.gql") {
     success
     message
     result
@@ -77,11 +77,11 @@ mutation VerifyAlignment {
 # Final state view. Run cleanup script separately if you want teardown.
 #}
 query FinalSnapshot {
-  signatures: ListSignatures {
+  signatures: Signatures {
     id
     name
     category
   }
-  inTypeSdl: GetTypeSDL(name: "Sig12001TicketInput")
-  outTypeSdl: GetTypeSDL(name: "Sig12001TicketClassification")
+  inTypeSdl: TypeSDL(name: "Sig12001TicketInput")
+  outTypeSdl: TypeSDL(name: "Sig12001TicketClassification")
 }

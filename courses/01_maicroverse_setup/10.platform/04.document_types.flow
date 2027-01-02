@@ -1,0 +1,21 @@
+#!maicro
+#---
+# title: Ensure shared Drivers License schema
+# description: Register only missing extraction type and document type; preserve existing definitions.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [foundation, setup]
+#---
+start
+db query { UserTypes {name} DocumentTypes {key} } -> types
+set license = types.UserTypes | FIND(expr: "x.name == 'DriversLicense'")
+if license == undefined
+ db mutation { DbExecute(script:"###> REGISTER SHARED TYPE\nmutation RegisterDriversLicenseType {\n  TypeAdd(\n    name: \"DriversLicense\"\n    description: \"Structured extraction payload for Australian drivers license records.\"\n    fields: [\n    { name: \"DOB\", type: \"String\", description: \"Date of birth shown on the license.\" }\n    { name: \"document_type\", type: \"String\", description: \"Detected document label from the card (for example DRIVER'S LICENCE).\" }\n    { name: \"license_number\", type: \"String\", description: \"Primary driver license number.\" }\n    { name: \"issued_by\", type: \"String\", description: \"Issuing authority or department.\" }\n    { name: \"class\", type: \"String\", description: \"License class or entitlement class.\" }\n    { name: \"expires\", type: \"String\", description: \"License expiry date.\" }\n    { name: \"fullname\", type: \"String\", description: \"Full legal name as displayed on the document.\" }\n    { name: \"firstname\", type: \"String\", description: \"Given name component.\" }\n    { name: \"lastname\", type: \"String\", description: \"Family name or surname component.\" }\n    { name: \"middlename\", type: \"String\", description: \"Middle name component when present.\" }\n    { name: \"citizen_status\", type: \"String\", description: \"Citizenship or residency status if explicitly present.\" }\n    { name: \"addr_unit\", type: \"String\", description: \"Unit, apartment, or suite identifier if present.\" }\n    { name: \"addr_street\", type: \"String\", description: \"Street number and street name portion of the address.\" }\n    { name: \"addr_suburb\", type: \"String\", description: \"Suburb or locality from the address.\" }\n    { name: \"addr_state\", type: \"String\", description: \"State or region from the address.\" }\n    { name: \"addr_postcode\", type: \"String\", description: \"Postal code from the address.\" }\n    ]\n  ) {\n    success\n    name\n    message\n  }\n}\n\n\n") {success message} } -> typeSetup
+ assert typeSetup.DbExecute.success "DriversLicense type setup failed"
+end
+set document = types.DocumentTypes | FIND(expr: "x.key == 'drivers_license'")
+if document == undefined
+ db mutation { DbExecute(script:"###> REGISTER SHARED TYPE\nmutation AddDriversLicenseDocumentType {\n  DocumentTypeAdd(\n    key: \"drivers_license\"\n    documentType: {\n      tags: [\"drivers_license\", \"government_id\", \"australia\"]\n      ai_task: \"json_extraction\"\n      graphql_type: \"DriversLicense\"\n      custom_fields: [{ name: \"reader_id\", type: \"ID\" }]\n    }\n  ) {\n    success\n    key\n    message\n    documentType {\n      key\n      graphql_type\n      custom_fields {\n        name\n        type\n      }\n    }\n  }\n}") {success message} } -> documentSetup
+ assert documentSetup.DbExecute.success "Drivers License document type setup failed"
+end
+emit types

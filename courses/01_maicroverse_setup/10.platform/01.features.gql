@@ -1,0 +1,20 @@
+#!maicro
+#---
+# title: Enable shared Instance capabilities
+# description: Enable file storage, search, jobs and graphs without resetting course data.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [setup, foundation]
+#---
+
+###> SHARED PLATFORM CAPABILITIES
+#{
+# Run with Instance administrator permissions. Existing system data is preserved.
+# All courses use these same mAIcro services, including the IDE and Apps Storage.
+#}
+mutation EnableFoundationFeatures {
+ FileStorageEnable { files_table chunks_table }
+ SearchEnable { status text_chunks_table }
+ AsyncJobsEnable { jobs_table status }
+ EnableGraphs { age_extension status }
+}

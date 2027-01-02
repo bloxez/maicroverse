@@ -11,7 +11,7 @@
 ###> UPDATE AI TASK
 mutation UpdateDriversLicenseTask {
   AiTaskUpdate(
-    key: "drivers_license"
+    key: "course_drivers_license"
     task: {
       label: "Drivers License"
       description: "Extract structured data from an Australian driver's license"

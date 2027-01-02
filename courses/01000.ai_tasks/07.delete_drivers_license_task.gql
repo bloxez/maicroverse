@@ -10,16 +10,10 @@
 #---
 ###> DELETE AI TASK
 mutation DeleteDriversLicenseTask {
-  AiTaskDelete(key: "drivers_license") {
+  AiTaskDelete(key: "course_drivers_license") {
     success
     key
     message
   }
 }
 
-###> DELETE DRIVERLICENSE TYPE
-mutation DeleteType {
-  DeleteType(name: "DriverLicense"){
-    success
-  }
-}

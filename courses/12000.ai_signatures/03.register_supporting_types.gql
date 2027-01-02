@@ -84,7 +84,7 @@ mutation RegisterInvoiceType {
 # Verify contracts are visible through schema SDL lookup.
 #}
 query InspectTypeSDL {
-  inputSdl: GetTypeSDL(name: "Sig12001TicketInput")
-  outputSdl: GetTypeSDL(name: "Sig12001TicketClassification")
-  invoiceSdl: GetTypeSDL(name: "Sig12001InvoiceData")
+  inputSdl: TypeSDL(name: "Sig12001TicketInput")
+  outputSdl: TypeSDL(name: "Sig12001TicketClassification")
+  invoiceSdl: TypeSDL(name: "Sig12001InvoiceData")
 }

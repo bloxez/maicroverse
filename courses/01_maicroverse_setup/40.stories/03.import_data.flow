@@ -1,0 +1,32 @@
+#!maicro
+#---
+# title: Prepare shared customer, order and weather data
+# description: Import only absent datasets and preserve existing records; do not schedule jobs.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [foundation, setup]
+#---
+start
+db mutation { Remember(id:"import_root",path:"path",value:"maicroverse") } -> root
+db query {DbTables {name}} -> tables
+set customers = tables.DbTables | FIND(expr: "x.name == 'customers'")
+set products = tables.DbTables | FIND(expr: "x.name == 'products'")
+set orders = tables.DbTables | FIND(expr: "x.name == 'orders'")
+set order_items = tables.DbTables | FIND(expr: "x.name == 'order_items'")
+set invoices = tables.DbTables | FIND(expr: "x.name == 'invoices'")
+if customers == undefined
+ assert products == undefined "Partial customer dataset exists; repair schema before setup"
+ assert orders == undefined "Partial customer dataset exists; repair schema before setup"
+ assert order_items == undefined "Partial customer dataset exists; repair schema before setup"
+ assert invoices == undefined "Partial customer dataset exists; repair schema before setup"
+db mutation { DbExecute(path:"scripts/courses/03000.data_import/05.import_customer_data.gql") {success message result} } -> customersSetup
+assert customersSetup.DbExecute.success "scripts/courses/03000.data_import/05.import_customer_data.gql failed; inspect the preceding result"
+db mutation { DbExecute(path:"scripts/courses/03000.data_import/06.merge_customer_data.gql") {success message result} } -> customerPatches
+assert customerPatches.DbExecute.success "scripts/courses/03000.data_import/06.merge_customer_data.gql failed; inspect the preceding result"
+end
+set weather = tables.DbTables | FIND(expr: "x.name == 'weather_readings'")
+if weather == undefined
+db mutation { DbExecute(path:"scripts/courses/03000.data_import/07.import_weather_data.gql") {success message result} } -> weatherSetup
+assert weatherSetup.DbExecute.success "scripts/courses/03000.data_import/07.import_weather_data.gql failed; inspect the preceding result"
+end
+emit "Shared customer, order and weather datasets are available; existing data was preserved"

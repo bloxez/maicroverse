@@ -1,117 +1,25 @@
 #!maicro
 #---
-# title: Run Data Import Suite
-# description: Executes the data import scripts in order from 02 onwards.
+# title: Explore shared imported customer and weather data
+# description: Use foundation datasets; default execution does not drop or recreate learner tables.
 # difficulty: beginner
-# estimated_time: 2m
-# tags:
-#   - data-import
-#   - orchestration
-#   - files
-#   - database
-# intent: One-click execution of the full data import workflow.
+# estimated_time: 30s
+# tags: [course, foundation]
 #---
 
-###> SET IMPORT ROOT
+###> ENSURE DATASET FOUNDATION
 #{
-# ## Configure Shared Import Root
-# Initializes the `import_root` memory value and validates both value and type.
-# All downstream scripts resolve file paths from this memory key.
+# Shared files must already be available from 01_maicroverse_setup/01.setup.gql.
+# Creates only absent datasets and preserves existing imported data.
+# Reset/import scripts remain explicit practice exercises, not default startup steps.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/03.import_data.flow
 #}
-mutation SetRootPath {
-  run02: DbExecute(path: "scripts/courses/03000.data_import/02.set_root_path.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> PULL CUSTOMER DATA
+mutation PrepareImports {setup:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/03.import_data.flow"){success message result}}
+###> VERIFY PREPARATION
+query CheckImports {AssertOrThrow(actual:"{{setup.result.success}}",op:"eq",expected:"true",message:"Import preparation failed; inspect result.error"){success}}
+###> EXPLORE PROMOTIONAL PRICING
 #{
-# ## Download Customer Dataset Files
-# Fetches the customer/order source files from GitHub into
-# `<import_root>/customer_orders/` so import scripts can load them.
+# Applies the course's read-time pricing transformation to the shared dataset.
+# stepinto: scripts/courses/03000.data_import/09.promo.gql
 #}
-mutation PullCustomerData {
-  run03: DbExecute(path: "scripts/courses/03000.data_import/03.pull_customer_data.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> PULL WEATHER DATA
-#{
-# ## Download Weather Dataset File
-# Fetches weather_readings.jsonl from GitHub into `<import_root>/weather/`.
-#}
-mutation PullWeatherData {
-  run04: DbExecute(path: "scripts/courses/03000.data_import/04.pull_weather_data.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> IMPORT CUSTOMER DATA
-#{
-# ## Create and Load Customer/Order Tables
-# Drops and recreates customer-related tables, imports CSV/JSONL data,
-# and reloads schema so generated queries/mutations are immediately available.
-#}
-mutation ImportCustomerData {
-  run05: DbExecute(path: "scripts/courses/03000.data_import/05.import_customer_data.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> MERGE CUSTOMER PATCHES
-#{
-# ## Apply Merge Patch Files
-# Imports merge CSV files into existing tables with `merge: true`
-# to append demonstration merge records.
-#}
-mutation MergeCustomerData {
-  run06: DbExecute(path: "scripts/courses/03000.data_import/06.merge_customer_data.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-###> IMPORT WEATHER DATA
-#{
-# ## Create and Load Weather Table
-# Recreates `weather_readings`, imports JSONL sensor rows,
-# reloads schema, and runs a verification query.
-#}
-mutation ImportWeatherData {
-  run07: DbExecute(path: "scripts/courses/03000.data_import/07.import_weather_data.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
-
-
-###> CALCULATE PROMOTIONAL PRICING
-#{
-# ## Run x4m operations to calculate discounted pricing
-# Uses the x4m CALC operation to dynamically apply the set percentage to each row of data
-#}
-mutation CalculateDiscount {
-  run08: DbExecute(path: "scripts/courses/03000.data_import/09.promo.gql") {
-    success
-    message
-    executionTime
-    result
-  }
-}
+mutation ExplorePrices {DbExecute(path:"scripts/courses/03000.data_import/09.promo.gql"){success message result}}

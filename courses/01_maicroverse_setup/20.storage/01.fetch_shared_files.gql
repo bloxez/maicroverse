@@ -1,0 +1,89 @@
+#!maicro
+#---
+# title: Fetch all shared learning files
+# description: Restore missing AU identity, audio, customer/order, Sheets, weather and wiki assets into live Storage.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [storage, assets, setup]
+#---
+
+###> AU IDENTITY
+#{
+# Source: https://github.com/bloxez/maicroverse/tree/main/file_storage/au_identity
+# Destination: maicroverse/au_identity
+# Existing files and learner edits are preserved; missing files are imported.
+# This is the single place to restore these learning assets for IDE and Apps.
+#}
+mutation FetchSharedFiles1 {
+ FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/au_identity",path:"maicroverse/au_identity",overwrite:false) { path file_size content_type }
+}
+
+###> AUDIO
+#{
+# Source: https://github.com/bloxez/maicroverse/tree/main/file_storage/audio
+# Destination: maicroverse/audio
+# Existing files and learner edits are preserved; missing files are imported.
+# This is the single place to restore these learning assets for IDE and Apps.
+#}
+mutation FetchSharedFiles2 {
+ FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/audio",path:"maicroverse/audio",overwrite:false) { path file_size content_type }
+}
+
+###> CUSTOMER ORDERS
+#{
+# Source: https://github.com/bloxez/maicroverse/tree/main/file_storage/customer_orders
+# Destination: maicroverse/customer_orders
+# Existing files and learner edits are preserved; missing files are imported.
+# This is the single place to restore these learning assets for IDE and Apps.
+#}
+mutation FetchSharedFiles3 {
+ FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/customer_orders",path:"maicroverse/customer_orders",overwrite:false) { path file_size content_type }
+}
+
+###> SHEETS
+#{
+# Source: https://github.com/bloxez/maicroverse/tree/main/file_storage/sheets
+# Destination: maicroverse/sheets
+# Existing files and learner edits are preserved; missing files are imported.
+# This is the single place to restore these learning assets for IDE and Apps.
+#}
+mutation FetchSharedFiles4 {
+ FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/sheets",path:"maicroverse/sheets",overwrite:false) { path file_size content_type }
+}
+
+###> WEATHER
+#{
+# Source: https://github.com/bloxez/maicroverse/tree/main/file_storage/weather
+# Destination: maicroverse/weather
+# Existing files and learner edits are preserved; missing files are imported.
+# This is the single place to restore these learning assets for IDE and Apps.
+#}
+mutation FetchSharedFiles5 {
+ FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/weather",path:"maicroverse/weather",overwrite:false) { path file_size content_type }
+}
+
+###> WIKI
+#{
+# Source: https://github.com/bloxez/maicroverse/tree/main/file_storage/wiki
+# Destination: maicroverse/wiki
+# Existing files and learner edits are preserved; missing files are imported.
+# This is the single place to restore these learning assets for IDE and Apps.
+#}
+mutation FetchSharedFiles6 {
+ FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/wiki",path:"maicroverse/wiki",overwrite:false) { path file_size content_type }
+}
+
+
+###> SHARE THE PUBLISHED LEARNING ASSETS
+#{
+# Imported legacy files have no access scope and are invisible to ordinary SSO users.
+# Assign only the exact published asset paths to the Instance when unscoped. Personal/team files and user-created files are unchanged.
+# stepinto: scripts/courses/01_maicroverse_setup/20.storage/03.share_shared_files.flow
+#}
+mutation ShareLearningAssets {
+  shared: DbExecute(path:"scripts/courses/01_maicroverse_setup/20.storage/03.share_shared_files.flow") {success message result}
+}
+###> VERIFY SHARING
+query VerifySharedLearningAssets {
+  AssertOrThrow(actual:"{{shared.result.success}}",op:"eq",expected:"true",message:"Sharing learning assets failed; inspect result.error.") {success}
+}

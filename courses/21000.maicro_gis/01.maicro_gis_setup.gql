@@ -41,7 +41,7 @@ mutation CreateSchema {
 ###> PREPARE THE RELATIONSHIP GRAPH
 #{
 # ## Connect Relational Rows to AGE
-# Enables Apache AGE, creates the course graph, and installs automatic
+# Requires shared Apache AGE, creates the course graph, and installs automatic
 # graph-node synchronization on the non-spatial resident table.
 #}
 #"

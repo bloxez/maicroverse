@@ -1,0 +1,22 @@
+#!maicro
+#---
+# title: Ensure and verify shared Canvas
+# description: Repair missing extension resources without deleting existing modules, tables or app data.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [foundation, canvas]
+#---
+
+###> ENSURE CANONICAL CANVAS RESOURCES
+#{
+# Reuses the parent-linked extension definitions. Handles missing tables after a prior course reset.
+# Existing modules, roles and data are retained; incompatible resources fail verification.
+# stepinto: scripts/courses/01_maicroverse_setup/30.extensions/02.ensure_canvas.flow
+#}
+mutation PrepareCanvas {setup:DbExecute(path:"scripts/courses/01_maicroverse_setup/30.extensions/02.ensure_canvas.flow"){success message result}}
+###> VERIFY PREPARATION
+query CheckCanvas {AssertOrThrow(actual:"{{setup.result.success}}",op:"eq",expected:"true",message:"Canvas preparation failed; inspect result.error"){success}}
+###> ENSURE APP PERMISSIONS
+mutation PrepareHarbour {DbExecute(path:"scripts/courses/23000.apps/06.install_canvas.gql"){success message result}}
+###> VERIFY CANVAS CONTRACTS
+mutation VerifyCanvas {DbExecute(path:"scripts/courses/23000.apps/07.verify_canvas.gql"){success message result}}

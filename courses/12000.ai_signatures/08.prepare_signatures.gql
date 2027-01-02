@@ -1,0 +1,96 @@
+#!maicro
+#---
+# title: Prepare Signature Contracts and Definitions
+# description: Create missing course types and signatures without reset or AI execution.
+# tags: [signatures, types, preparation]
+#---
+
+###> INVENTORY EXISTING DEFINITIONS
+#{
+# Existing names are preserved unchanged. Confirm their contracts separately.
+# Do not run this helper concurrently: inventory and creation are not atomic.
+#}
+query InventorySignatureCourse { existingTypes: UserTypes { name } existingSignatures: Signatures { id } }
+
+###> CALCULATE EXISTING FLAGS
+query ExistingSignatureFlags {
+  existing: JsonObject {
+    ticketInput: eval(v: "ECHO_JSON(value:'{{existingTypes}}') | MAP(expr:'x.name') | INCLUDES(value:'Sig12001TicketInput') | TO_STRING")
+    ticketOutput: eval(v: "ECHO_JSON(value:'{{existingTypes}}') | MAP(expr:'x.name') | INCLUDES(value:'Sig12001TicketClassification') | TO_STRING")
+    invoiceOutput: eval(v: "ECHO_JSON(value:'{{existingTypes}}') | MAP(expr:'x.name') | INCLUDES(value:'Sig12001InvoiceData') | TO_STRING")
+    classify: eval(v: "ECHO_JSON(value:'{{existingSignatures}}') | MAP(expr:'x.id') | INCLUDES(value:'SIG12001_CLASSIFY_SUPPORT') | TO_STRING")
+    invoice: eval(v: "ECHO_JSON(value:'{{existingSignatures}}') | MAP(expr:'x.id') | INCLUDES(value:'SIG12001_EXTRACT_INVOICE') | TO_STRING")
+  }
+}
+
+###> REGISTER MISSING INPUT TYPE
+mutation RegisterInputType {
+  TypeAdd(
+    name: "Sig12001TicketInput"
+    description: "Typed contract for support ticket classification input"
+    kind: "input"
+    fields: [{name: "ticketText", type: "String", description: "Original customer support message", required: true}, {name: "customerId", type: "String", description: "Optional customer identifier"}, {name: "channel", type: "String", description: "email|chat|phone", required: true}, {name: "productArea", type: "String", description: "Billing, API, Dashboard", required: true}]
+  ) @skip(if: {{existing.ticketInput}}) {
+    success
+    name
+    message
+    graphql
+  }
+}
+
+###> REGISTER MISSING TICKET OUTPUT TYPE
+mutation RegisterOutputType {
+  TypeAdd(
+    name: "Sig12001TicketClassification"
+    description: "Typed contract for support ticket classification output"
+    fields: [{name: "category", type: "String", description: "billing|technical|account|general", required: true}, {name: "urgency", type: "String", description: "low|medium|high|critical", required: true}, {name: "summary", type: "String", description: "One-sentence summary", required: true}, {name: "confidence", type: "Float", description: "0.0 to 1.0"}]
+  ) @skip(if: {{existing.ticketOutput}}) {
+    success
+    name
+    message
+    graphql
+  }
+}
+
+###> REGISTER MISSING INVOICE OUTPUT TYPE
+mutation RegisterInvoiceType {
+  TypeAdd(
+    name: "Sig12001InvoiceData"
+    description: "Typed contract for invoice extraction output"
+    fields: [{name: "vendorName", type: "String", description: "Company name", required: true}, {name: "invoiceNumber", type: "String", description: "Invoice number"}, {name: "invoiceDate", type: "String", description: "ISO date"}, {name: "totalAmount", type: "Float", description: "Total amount", required: true}, {name: "currency", type: "String", description: "Currency code"}, {name: "lineItems", type: "[JSON]", description: "Extracted line item objects"}]
+  ) @skip(if: {{existing.invoiceOutput}}) {
+    success
+    name
+    message
+    graphql
+  }
+}
+
+###> CREATE MISSING CLASSIFIER
+mutation CreateClassificationSignature {
+  CreateSignature(
+    input: {id: "SIG12001_CLASSIFY_SUPPORT", name: "Typed Support Classifier", description: "Classify customer support tickets with a stable typed contract", category: "classification", inputSchema: {type: "object", properties: {ticketText: {type: "string"}, customerId: {type: "string"}, channel: {type: "string"}, productArea: {type: "string"}}, required: ["ticketText", "channel", "productArea"]}, outputSchema: {type: "object", properties: {category: {type: "string", enum: ["billing", "technical", "account", "general"]}, urgency: {type: "string", enum: ["low", "medium", "high", "critical"]}, summary: {type: "string"}, confidence: {type: "number"}}, required: ["category", "urgency", "summary"]}}
+  ) @skip(if: {{existing.classify}}) {
+    success
+    message
+    signature {
+      id
+    }
+  }
+}
+
+###> CREATE MISSING INVOICE EXTRACTOR
+mutation CreateInvoiceSignature {
+  CreateSignature(
+    input: {id: "SIG12001_EXTRACT_INVOICE", name: "Typed Invoice Extractor", description: "Extract structured invoice data with a stable typed contract", category: "extraction", inputSchema: {type: "object", properties: {invoiceText: {type: "string"}}, required: ["invoiceText"]}, outputSchema: {type: "object", properties: {vendorName: {type: "string"}, invoiceNumber: {type: "string"}, invoiceDate: {type: "string"}, totalAmount: {type: "number"}, currency: {type: "string"}, lineItems: {type: "array", items: {type: "object"}}}, required: ["vendorName", "totalAmount"]}}
+  ) @skip(if: {{existing.invoice}}) {
+    success
+    message
+    signature {
+      id
+    }
+  }
+}
+
+###> INSPECT PREPARED DEFINITIONS
+query PreparedSignatures { Signatures { id name inputSchema outputSchema } UserTypes { name } }

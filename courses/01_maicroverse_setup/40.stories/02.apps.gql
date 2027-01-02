@@ -1,0 +1,50 @@
+#!maicro
+#---
+# title: Prepare the Harbour collaboration story
+# description: Prepare connected Apps data using existing verified SSO accounts and preserve learner edits.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [setup, foundation]
+#---
+
+###> HARBOUR SSO PREFLIGHT
+#{
+# Instance admin access does not grant permission to create accounts in the SSO directory.
+# The four fictional Harbour accounts must already exist and be verified there.
+# This check has no membership, password or data side effects.
+#}
+mutation CheckHarbourAccounts { AppsDemoSeed(input:{preflight:true,team:"Harbour Launch Team",people:[{email:"mike@maicrobuilt.com"},{email:"chris@maicrobuilt.com"},{email:"mary@maicrobuilt.com"},{email:"thanh@maicrobuilt.com"}]}) {people team} }
+###> HARBOUR STORY 1
+#{
+# Reuses the authored course content. Existing files, workbooks and matching activity are preserved.
+# stepinto: scripts/courses/23000.apps/02.fetch_demo_files.gql
+#}
+mutation PrepareHarbour1 { DbExecute(path:"scripts/courses/23000.apps/02.fetch_demo_files.gql") { success message result } }
+
+###> HARBOUR STORY 2
+#{
+# Reuses the authored course content. Existing files, workbooks and matching activity are preserved.
+# stepinto: scripts/courses/23000.apps/04.seed_collaboration.gql
+#}
+mutation PrepareHarbour2 { DbExecute(path:"scripts/courses/23000.apps/04.seed_collaboration.gql") { success message result } }
+
+###> HARBOUR STORY 3
+#{
+# Reuses the authored course content. Existing files, workbooks and matching activity are preserved.
+# stepinto: scripts/courses/23000.apps/05.seed_sheets.gql
+#}
+mutation PrepareHarbour3 { DbExecute(path:"scripts/courses/23000.apps/05.seed_sheets.gql") { success message result } }
+
+###> HARBOUR STORY 4
+#{
+# Reuses the authored course content. Existing files, workbooks and matching activity are preserved.
+# stepinto: scripts/courses/23000.apps/09.seed_canvas.gql
+#}
+mutation PrepareHarbour4 { DbExecute(path:"scripts/courses/23000.apps/09.seed_canvas.gql") { success message result } }
+
+###> HARBOUR STORY 5
+#{
+# Reuses the authored course content. Existing files, workbooks and matching activity are preserved.
+# stepinto: scripts/courses/23000.apps/03.verify_demo_files.gql
+#}
+mutation PrepareHarbour5 { DbExecute(path:"scripts/courses/23000.apps/03.verify_demo_files.gql") { success message result } }

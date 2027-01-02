@@ -1,0 +1,18 @@
+#!maicro
+#---
+# title: Prepare missing Book Club team notes
+# description: Reuse SSO team members and preserve existing notes.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [teams, sso]
+#---
+start
+db mutation {DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/03.book_club_identity.flow"){success result}} -> identity
+assert identity.DbExecute.success "Book Club identity call failed"
+assert identity.DbExecute.result.success "Book Club SSO flow failed"
+db query {team_notesCount} -> notes
+if notes.team_notesCount.count == 0
+ db mutation {DbExecute(path:"scripts/courses/02000.book_club/22.create_notes.gql"){success message}} -> seeded
+ assert seeded.DbExecute.success "Team note seed failed"
+end
+emit "Existing notes retained; missing baseline prepared"

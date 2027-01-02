@@ -1,0 +1,38 @@
+#!maicro
+#---
+# title: Share published learning assets with the Instance
+# description: Make unscoped shared course files accessible to SSO users without moving files or exposing personal/team content.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [storage, assets, sso]
+#---
+# Run as Instance administrator after fetching shared files.
+# Only the exact published foundation asset paths are shared.
+# Files already assigned to a personal, team or Instance scope are retained.
+start
+set page = 1
+set count = 1000
+while count == 1000
+  db query { Files(page: {page: {{page}}, items: 1000}, sort: [{key: "id", asc: true}]) {id path} } -> rows
+  foreach file in rows.Files
+    foreach sharedPath in ["maicroverse/au_identity/AU_DL_BAD_QUALITY.png","maicroverse/au_identity/AU_DL_GOOD_QUALITY.jpg","maicroverse/au_identity/AU_MEDICARE.png","maicroverse/audio/house_inpection.m4a","maicroverse/customer_orders/customer_segments.csv","maicroverse/customer_orders/customer_touchpoints.jsonl","maicroverse/customer_orders/customers.csv","maicroverse/customer_orders/invoices.jsonl","maicroverse/customer_orders/merge_customers.csv","maicroverse/customer_orders/merge_orders.csv","maicroverse/customer_orders/order_fulfillment_events.jsonl","maicroverse/customer_orders/order_items.jsonl","maicroverse/customer_orders/orders.jsonl","maicroverse/customer_orders/products.csv","maicroverse/customer_orders/returns.jsonl","maicroverse/sheets/suppliers.csv","maicroverse/weather/weather_readings.jsonl","maicroverse/wiki/data/data-stream-poster.jpg","maicroverse/wiki/data/data-stream.mp4","maicroverse/wiki/data/network-lights.jpg","maicroverse/wiki/home/station-overview.jpg","maicroverse/wiki/instruments/sensor-array.jpg","maicroverse/wiki/operations/storm-front.jpg"]
+      set matches = false
+      if file.path == sharedPath
+        set matches = true
+      end
+      if file.path == "/{{sharedPath}}"
+        set matches = true
+      end
+      if matches
+        db query { File(id: "{{file.id}}") {metadata {id workspace_id}} } -> current
+        if current.File.metadata.workspace_id == null
+            db mutation { FileUpdate(id: "{{file.id}}", workspace_id: "instance") {id workspace_id} } -> shared
+            assert shared.FileUpdate.workspace_id == "instance" "The shared learning asset was not assigned to the Instance"
+        end
+      end
+    end
+  end
+  set count = rows.Files.length
+  set page = page + 1
+end
+emit "Unscoped published learning files are shared; personal and team files are unchanged."

@@ -1,7 +1,7 @@
 #!maicro
 #---
 # title: CRON Worker - Fetch Weather
-# description: Worker script executed by cron. Fetches weather data for three cities and persists rows to weather_readings.
+# description: Worker script executed by cron. Fetches weather data for three cities and persists rows to cron_weather_readings.
 # difficulty: beginner
 # estimated_time: 3m
 # tags:
@@ -22,10 +22,10 @@ query FetchPerth {
 
 ###> SAVE PERTH READING
 #{
-# Inserts Perth reading into `weather_readings`.
+# Inserts Perth reading into `cron_weather_readings`.
 #}
 mutation SavePerth {
-  weather_readingAdd(
+  cron_weather_readingAdd(
     data: {
       location: "Perth"
       temperature: {{@@.perth.0.current.temperature_2m}}
@@ -48,10 +48,10 @@ query FetchAdelaide {
 
 ###> SAVE ADELAIDE READING
 #{
-# Inserts Adelaide reading into `weather_readings`.
+# Inserts Adelaide reading into `cron_weather_readings`.
 #}
 mutation SaveAdelaide {
-  weather_readingAdd(
+  cron_weather_readingAdd(
     data: {
       location: "Adelaide"
       temperature: {{@@.adelaide.0.current.temperature_2m}}
@@ -74,10 +74,10 @@ query FetchSydney {
 
 ###> SAVE SYDNEY READING
 #{
-# Inserts Sydney reading into `weather_readings`.
+# Inserts Sydney reading into `cron_weather_readings`.
 #}
 mutation SaveSydney {
-  weather_readingAdd(
+  cron_weather_readingAdd(
     data: {
       location: "Sydney"
       temperature: {{@@.sydney.0.current.temperature_2m}}

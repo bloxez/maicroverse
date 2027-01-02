@@ -1,0 +1,54 @@
+#!maicro
+#---
+# title: Ensure Book Club SSO identities
+# description: Reuse verified accounts and add missing Instance members, roles and teams without changing passwords.
+# difficulty: intermediate
+# estimated_time: 1m
+# tags: [sso, teams, foundation]
+#---
+# Missing directory identities fail explicitly; provision them through the SSO administrator.
+start
+db mutation { AppsDemoSeed(input:{preflight:true,team:"Book Club",people:[{email:"maicro1@maicro.ai"},{email:"maicro2@maicro.ai"}]}) {people} } -> preflight
+db query { AuthRoles {id name} } -> roles
+set book_club_member = roles.AuthRoles | FIND(expr: "x.name == 'book_club_member'")
+if book_club_member == undefined
+ db mutation { AuthRoleAdd(input:{name:"book_club_member",description:"Book club permissions",permissions:["auth:profile:read","user:access","table:team_note:read","table:team_notes:read","team_note:read","team_notes:read"]}) {id name} } -> addedRole
+end
+set book_club_moderator = roles.AuthRoles | FIND(expr: "x.name == 'book_club_moderator'")
+if book_club_moderator == undefined
+ db mutation { AuthRoleAdd(input:{name:"book_club_moderator",description:"Book club permissions",permissions:["auth:profile:read","user:access","table:team_note:read","table:team_notes:read","team_note:read","team_notes:read","admin:users"]}) {id name} } -> addedRole
+end
+# Reuse existing teama and exact SSO membership.
+db query { AuthTeams {id name} AuthUsers(limit:1000) {user_id email} } -> current
+set aTeam = current.AuthTeams | FIND(expr: "x.name == 'teama'")
+if aTeam == undefined
+ db mutation { AuthTeamCreate(input:{name:"teama",description:"Book Club team"}) {id name} } -> addedTeam
+ set aTeam = addedTeam.AuthTeamCreate
+end
+set aUser = current.AuthUsers | FIND(expr: "x.email == 'maicro1@maicro.ai'")
+if aUser == undefined
+ db mutation { AuthMemberAdd(email:"maicro1@maicro.ai") {user_id email} } -> addedUser
+ set aUser = addedUser.AuthMemberAdd
+end
+db query { AuthRoles {id name} } -> currentRoles
+set memberRole = currentRoles.AuthRoles | FIND(expr: "x.name == 'book_club_member'")
+db mutation { AuthUserTeamsAdd(userId:"{{aUser.user_id}}",teamIds:["{{aTeam.id}}"]) {user_id team_ids} AuthUserRolesAdd(userId:"{{aUser.user_id}}",roleIds:["{{memberRole.id}}"]) {user_id} } -> assignments
+# Reuse existing teamb and exact SSO membership.
+db query { AuthTeams {id name} AuthUsers(limit:1000) {user_id email} } -> current
+set bTeam = current.AuthTeams | FIND(expr: "x.name == 'teamb'")
+if bTeam == undefined
+ db mutation { AuthTeamCreate(input:{name:"teamb",description:"Book Club team"}) {id name} } -> addedTeam
+ set bTeam = addedTeam.AuthTeamCreate
+end
+set bUser = current.AuthUsers | FIND(expr: "x.email == 'maicro2@maicro.ai'")
+if bUser == undefined
+ db mutation { AuthMemberAdd(email:"maicro2@maicro.ai") {user_id email} } -> addedUser
+ set bUser = addedUser.AuthMemberAdd
+end
+db query { AuthRoles {id name} } -> currentRoles
+set memberRole = currentRoles.AuthRoles | FIND(expr: "x.name == 'book_club_member'")
+db mutation { AuthUserTeamsAdd(userId:"{{bUser.user_id}}",teamIds:["{{bTeam.id}}"]) {user_id team_ids} AuthUserRolesAdd(userId:"{{bUser.user_id}}",roleIds:["{{memberRole.id}}"]) {user_id} } -> assignments
+set moderator = currentRoles.AuthRoles | FIND(expr: "x.name == 'book_club_moderator'")
+db mutation { AuthUserRolesAdd(userId:"{{aUser.user_id}}",roleIds:["{{moderator.id}}"]) {user_id} } -> moderation
+db query { userA:AuthUserByEmail(email:"maicro1@maicro.ai") {user_id email} userB:AuthUserByEmail(email:"maicro2@maicro.ai") {user_id email} } -> users
+emit users

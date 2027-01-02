@@ -1,0 +1,16 @@
+#!maicro
+#---
+# title: Ensure shared AI models and tasks
+# description: Reuse the model setup that preserves configured definitions and reports missing provider prerequisites.
+# difficulty: beginner
+# estimated_time: 1m
+# tags: [setup, foundation]
+#---
+
+###> ENSURE SHARED AI CONFIGURATION
+#{
+# Requires a configured AI provider and its secret. Existing model/task definitions are preserved.
+# This registers configuration only; it does not perform paid inference or document analysis.
+# stepinto: scripts/courses/00100.ai_model_setup/01.ai_model_setup.gql
+#}
+mutation EnsureAiConfiguration { DbExecute(path:"scripts/courses/00100.ai_model_setup/01.ai_model_setup.gql") { success message result } }

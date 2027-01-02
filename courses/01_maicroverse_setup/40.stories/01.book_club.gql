@@ -1,0 +1,40 @@
+#!maicro
+#---
+# title: Book Club foundation
+# description: Prepare shared prerequisites and Book Club data without a full database reset.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [foundation, setup]
+#---
+
+###> BOOK CLUB FOUNDATION 1
+#{
+# Ensures the shared prerequisites and preserves other course data. No full reset is run.
+# stepinto: scripts/courses/01_maicroverse_setup/10.platform/01.features.gql
+#}
+mutation Prepare1 { run1:DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/01.features.gql"){success message result} }
+
+###> BOOK CLUB FOUNDATION 2
+#{
+# Ensures the shared prerequisites and preserves other course data. No full reset is run.
+# stepinto: scripts/courses/01_maicroverse_setup/10.platform/02.ai_models.gql
+#}
+mutation Prepare2 { run2:DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/02.ai_models.gql"){success message result} }
+
+###> BOOK CLUB FOUNDATION 3
+#{
+# Ensures the shared prerequisites and preserves other course data. No full reset is run.
+# stepinto: scripts/courses/01_maicroverse_setup/10.platform/04.document_types.flow
+#}
+mutation Prepare3 { run3:DbExecute(path:"scripts/courses/01_maicroverse_setup/10.platform/04.document_types.flow"){success message result} }
+###> VERIFY FLOW 3
+query Check3 {AssertOrThrow(actual:"{{run3.result.success}}",op:"eq",expected:"true",message:"10.platform/04.document_types.flow failed; inspect result.error"){success}}
+
+###> BOOK CLUB FOUNDATION 4
+#{
+# Ensures the shared prerequisites and preserves other course data. No full reset is run.
+# stepinto: scripts/courses/01_maicroverse_setup/40.stories/01.book_club.flow
+#}
+mutation Prepare4 { run4:DbExecute(path:"scripts/courses/01_maicroverse_setup/40.stories/01.book_club.flow"){success message result} }
+###> VERIFY FLOW 4
+query Check4 {AssertOrThrow(actual:"{{run4.result.success}}",op:"eq",expected:"true",message:"40.stories/01.book_club.flow failed; inspect result.error"){success}}

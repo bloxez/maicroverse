@@ -10,7 +10,7 @@
 #---
 ###> DELETE AI TASK
 mutation DeleteAitask {
-  AiTaskDelete(key:"drivers_license") {
+  AiTaskDelete(key:"course_drivers_license",failIfNotFound:false) {
     success
   }
 }
@@ -18,7 +18,7 @@ mutation DeleteAitask {
 ###> CREATE AI TASK
 mutation AddDriversLicenseTask {
   AiTaskAdd(
-    key: "drivers_license"
+    key: "course_drivers_license"
     task: {
       label: "Drivers License"
       description: "Extract structured data from a driver's license"

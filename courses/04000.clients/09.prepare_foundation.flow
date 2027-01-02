@@ -1,0 +1,140 @@
+# Preparation only. Never clears data, resets files, or runs AI analysis.
+start
+set tableExists = false
+db query { DbTables { name } } -> tables
+foreach table in tables.DbTables
+  if table.name == "clients"
+    set tableExists = true
+  end
+end
+if tableExists == false
+  db mutation { DbExecute(path: "scripts/courses/04000.clients/03.create_clients_table.gql") { success message } } -> createdTable
+  assert createdTable.DbExecute.success == true "Could not create clients table"
+end
+db mutation { DbReload } -> schemaReady
+db query { clients(page: { page: 1, items: 1 }) { id } } -> clientRows
+set hasClients = false
+if clientRows.clients.0.id
+  set hasClients = true
+end
+if hasClients == false
+  db mutation { DbExecute(path: "scripts/courses/04000.clients/04.seed_clients.gql") { success message } } -> seeded
+  assert seeded.DbExecute.success == true "Could not seed clients"
+  db query { clients(page: { page: 1, items: 1 }) { id } } -> clientRows
+end
+assert clientRows.clients.0.id "A client is required for the document link"
+set typeExists = false
+db query { UserTypes { name kind fields { name type } } AiTasks { key model output_mode graphql_type } DocumentTypes { key ai_task graphql_type } } -> definitions
+foreach type in definitions.UserTypes
+  if type.name == "DriversLicense"
+    set typeExists = true
+    set requiredFields = ["DOB","document_type","license_number","issued_by","class","expires","fullname","firstname","lastname","middlename","citizen_status","addr_unit","addr_street","addr_suburb","addr_state","addr_postcode"]
+    foreach requiredField in requiredFields
+      set fieldFound = false
+      foreach field in type.fields
+        if field.name == requiredField
+          set fieldFound = true
+          assert field.type == "String" "DriversLicense contains an incompatible field"
+        end
+      end
+      assert fieldFound == true "DriversLicense is missing a required field"
+    end
+  end
+end
+if typeExists == false
+  db mutation RegisterDriversLicenseType { TypeAdd( name: "DriversLicense" description: "Structured extraction payload for Australian drivers license records." fields: [ { name: "DOB", type: "String", description: "Date of birth shown on the license." } { name: "document_type", type: "String", description: "Detected document label from the card (for example DRIVER'S LICENCE)." } { name: "license_number", type: "String", description: "Primary driver license number." } { name: "issued_by", type: "String", description: "Issuing authority or department." } { name: "class", type: "String", description: "License class or entitlement class." } { name: "expires", type: "String", description: "License expiry date." } { name: "fullname", type: "String", description: "Full legal name as displayed on the document." } { name: "firstname", type: "String", description: "Given name component." } { name: "lastname", type: "String", description: "Family name or surname component." } { name: "middlename", type: "String", description: "Middle name component when present." } { name: "citizen_status", type: "String", description: "Citizenship or residency status if explicitly present." } { name: "addr_unit", type: "String", description: "Unit, apartment, or suite identifier if present." } { name: "addr_street", type: "String", description: "Street number and street name portion of the address." } { name: "addr_suburb", type: "String", description: "Suburb or locality from the address." } { name: "addr_state", type: "String", description: "State or region from the address." } { name: "addr_postcode", type: "String", description: "Postal code from the address." } ] ) { success name message } } -> createdType
+  assert createdType.TypeAdd.success == true "Could not register DriversLicense"
+end
+set taskExists = false
+foreach task in definitions.AiTasks
+  if task.key == "json_extraction"
+    set taskExists = true
+    assert task.output_mode == "json" "Shared json_extraction task must produce JSON"
+  end
+end
+assert taskExists == true "Shared json_extraction task is required"
+set documentTypeExists = false
+foreach documentType in definitions.DocumentTypes
+  if documentType.key == "drivers_license"
+    set documentTypeExists = true
+    assert documentType.ai_task == "json_extraction" "Shared drivers_license document type must use json_extraction"
+    assert documentType.graphql_type == "DriversLicense" "Shared drivers_license document type must use DriversLicense"
+  end
+end
+assert documentTypeExists == true "Shared drivers_license document type is required"
+db query { TableMetadata(name: "clients") { custom_properties } } -> metadata
+set props = metadata.TableMetadata.custom_properties
+if props
+else
+  set props = {}
+end
+set relationships = props.file_relationships
+set hasRelationships = false
+if relationships
+  set hasRelationships = true
+end
+set relationExists = false
+set relationChanged = false
+set requiredRelation = {"field_name":"drivers_license","metadata_custom_field_key":"client_id","parent_key_field":"id","cardinality":"one_to_one","graphql_type":"DriversLicense","ai_results_key":"drivers_license.output"}
+if hasRelationships == false
+  set propsText = props | TO_STRING
+  set propsLength = propsText | LENGTH
+  set prefixLength = propsLength - 1
+  set prefix = propsText | SUBSTR(start: 0, length: prefixLength)
+  set suffix = ',"file_relationships":[{"field_name":"drivers_license","metadata_custom_field_key":"client_id","parent_key_field":"id","cardinality":"one_to_one","graphql_type":"DriversLicense","ai_results_key":"drivers_license.output"}]}'
+  if propsLength == 2
+    set suffix = '"file_relationships":[{"field_name":"drivers_license","metadata_custom_field_key":"client_id","parent_key_field":"id","cardinality":"one_to_one","graphql_type":"DriversLicense","ai_results_key":"drivers_license.output"}]}'
+  end
+  set mergedProps = prefix + suffix
+  set relationChanged = true
+else
+  foreach relation in relationships
+    if relation.field_name == "drivers_license"
+      set relationExists = true
+      assert relation.metadata_custom_field_key == "client_id" "Existing drivers_license relationship is incompatible"
+      assert relation.parent_key_field == "id" "Existing drivers_license relationship is incompatible"
+      assert relation.cardinality == "one_to_one" "Existing drivers_license relationship is incompatible"
+      assert relation.graphql_type == "DriversLicense" "Existing drivers_license relationship is incompatible"
+      assert relation.ai_results_key == "drivers_license.output" "Existing drivers_license relationship is incompatible"
+    end
+  end
+  if relationExists == false
+    set propsText = props | TO_STRING
+    set before = relationships | TO_STRING
+    set updated = relationships | PUSH(value: requiredRelation)
+    set after = updated | TO_STRING
+    set keyPrefix = '"file_relationships":'
+    set searchText = keyPrefix + before
+    set replacementText = keyPrefix + after
+    set mergedProps = propsText | REPLACEFIRST(searchValue: searchText, replaceValue: replacementText)
+    assert mergedProps != propsText "Could not safely merge file relationships"
+    set relationChanged = true
+  end
+end
+if relationChanged == true
+  db mutation { DbSetTableMetadata(name: "clients", metadata: { custom_properties: """{{mergedProps}}""" }) } -> metadataUpdate
+  db mutation { DbReload } -> reload
+end
+db query { File(path: "maicroverse/au_identity/AU_DL_GOOD_QUALITY.jpg") { metadata { id metadata } } } -> asset
+assert asset.File.metadata.id "Shared drivers license asset is missing"
+if asset.File.metadata.metadata.document_type
+  assert asset.File.metadata.metadata.document_type == "drivers_license" "Shared asset has another document type"
+else
+  db mutation { FileUpdate(id: "{{asset.File.metadata.id}}", document_type: "drivers_license") { id } } -> documentTypeUpdate
+end
+if asset.File.metadata.metadata.graphql_type
+  assert asset.File.metadata.metadata.graphql_type == "DriversLicense" "Shared asset has another GraphQL type"
+else
+  db mutation { FileUpdate(id: "{{asset.File.metadata.id}}", graphql_type: "DriversLicense") { id } } -> graphqlTypeUpdate
+end
+set linkedClient = asset.File.metadata.metadata.custom_fields.client_id
+if linkedClient
+  assert linkedClient == clientRows.clients.0.id "Shared asset is linked to another client"
+else
+  if asset.File.metadata.metadata.custom_fields
+    db mutation { FileUpdate(id: "{{asset.File.metadata.id}}", client_id: "{{clientRows.clients.0.id}}") { id } } -> linked
+  else
+    db mutation { FileUpdate(id: "{{asset.File.metadata.id}}", custom_fields: { client_id: "{{clientRows.clients.0.id}}" }) { id } } -> linked
+  end
+end
+return asset
