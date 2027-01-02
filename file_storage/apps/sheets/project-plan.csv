@@ -1,0 +1,6 @@
+Phase,Owner,Start,Finish,Status,Effort
+Discovery,Alex,2027-01-05,2027-01-09,Complete,5
+Prototype,Sam,2027-01-12,2027-01-23,In progress,10
+Review,Jordan,2027-01-26,2027-01-28,Not started,3
+Release,Riley,2027-02-02,2027-02-04,Not started,3
+Follow-up,Casey,2027-02-05,2027-02-12,Not started,5

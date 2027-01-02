@@ -1,0 +1,5 @@
+Ticket,Customer,Priority,Owner,Status,Opened,Resolved
+SUP-101,Bluebird,High,Alex,Open,2027-01-02,
+SUP-102,Cedar,Medium,Sam,In progress,2027-01-02,
+SUP-103,Acorn,Low,Jordan,Resolved,2027-01-01,2027-01-02
+SUP-104,Delta,High,Riley,Open,2027-01-03,

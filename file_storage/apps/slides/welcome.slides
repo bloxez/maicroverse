@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "slides": [
+    {
+      "id": "welcome-title",
+      "layout": "title",
+      "title": "Welcome to mAIcro Apps",
+      "body": "Useful tools, one Instance, clear file ownership",
+      "left": "",
+      "right": ""
+    },
+    {
+      "id": "welcome-stack",
+      "layout": "title-body",
+      "title": "The simple product model",
+      "body": "Storage is the source of truth.\n\nDocs, Sheets and Slides are recent-item views with focused editors.",
+      "left": "",
+      "right": ""
+    },
+    {
+      "id": "welcome-next",
+      "layout": "two-columns",
+      "title": "Try it now",
+      "body": "",
+      "left": "1. Open a document\n2. Import a sheet\n3. Present this deck",
+      "right": "Everything remains inside the selected Instance."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Internal Chat conversation starters",
+  "channels": [
+    {
+      "name": "general",
+      "messages": ["Welcome to the Instance.", "Use this channel for broad team updates."]
+    },
+    {
+      "name": "product",
+      "messages": ["Post review links here.", "Keep decisions short and searchable."]
+    },
+    {
+      "name": "support",
+      "messages": ["Add a ticket reference and the person handling it."]
+    }
+  ]
+}

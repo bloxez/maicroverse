@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "slides": [
+    {
+      "id": "update-title",
+      "layout": "title",
+      "title": "Quarterly project update",
+      "body": "A simple presentation made with mAIcro Slides",
+      "left": "",
+      "right": ""
+    },
+    {
+      "id": "update-progress",
+      "layout": "two-columns",
+      "title": "Progress",
+      "body": "",
+      "left": "Completed\n- Shared shell\n- Storage hand-off\n- Docs editor",
+      "right": "Next\n- Team feedback\n- More templates\n- Forms workflows"
+    },
+    {
+      "id": "update-decision",
+      "layout": "title-body",
+      "title": "Decision",
+      "body": "Ship the smallest reliable version, learn from real use, then expand capability deliberately.",
+      "left": "",
+      "right": ""
+    }
+  ]
+}

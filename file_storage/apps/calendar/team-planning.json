@@ -1,0 +1,21 @@
+{
+  "description": "Instance-local calendar examples",
+  "events": [
+    {
+      "title": "Weekly planning",
+      "description": "Review priorities and blockers.",
+      "location": "Team room",
+      "all_day": false,
+      "starts": "2027-01-04T09:00:00+08:00",
+      "ends": "2027-01-04T09:45:00+08:00"
+    },
+    {
+      "title": "Milestone review",
+      "description": "Review the first functional app milestone.",
+      "location": "Product room",
+      "all_day": false,
+      "starts": "2027-01-08T14:00:00+08:00",
+      "ends": "2027-01-08T15:00:00+08:00"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "format": "maicro-canvas-demo",
+  "title": "Apps demo workspace",
+  "description": "A starter description for a Canvas containing links to the app demos.",
+  "links": [
+    "/maicroverse/apps/docs/welcome-to-apps.md",
+    "/maicroverse/apps/slides/welcome.slides",
+    "/maicroverse/apps/sheets/project-plan.csv"
+  ]
+}

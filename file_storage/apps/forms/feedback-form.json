@@ -1,0 +1,34 @@
+{
+  "name": "apps-demo-feedback",
+  "title": "Apps demo feedback",
+  "description": "Collect feedback about the first functional mAIcro Apps milestone.",
+  "fields": [
+    {
+      "name": "display_name",
+      "label": "Name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "app",
+      "label": "App reviewed",
+      "type": "choice",
+      "required": true,
+      "choices": ["Storage", "Docs", "Sheets", "Slides", "Chat", "Mail", "Calendar", "People", "Forms"]
+    },
+    {
+      "name": "rating",
+      "label": "Usefulness",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "required": true
+    },
+    {
+      "name": "comments",
+      "label": "Comments",
+      "type": "long_text",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Examples of internal-only Mail messages",
+  "messages": [
+    {
+      "subject": "Welcome to the demo Instance",
+      "body": "Try opening the demos in Docs, Sheets and Slides. This mail is simulated inside mAIcro and never leaves the Instance."
+    },
+    {
+      "subject": "Planning review",
+      "body": "Please review the product brief and add your notes before Friday."
+    }
+  ]
+}

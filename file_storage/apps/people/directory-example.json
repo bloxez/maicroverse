@@ -1,0 +1,17 @@
+{
+  "description": "Shape example only; People always reads active SSO members from the selected Instance",
+  "people": [
+    {
+      "name": "Alex Morgan",
+      "email": "alex@example.test",
+      "roles": ["member"],
+      "teams": ["Product"]
+    },
+    {
+      "name": "Sam Lee",
+      "email": "sam@example.test",
+      "roles": ["member"],
+      "teams": ["Engineering"]
+    }
+  ]
+}
