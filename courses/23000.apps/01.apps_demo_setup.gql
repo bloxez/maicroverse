@@ -1,81 +1,130 @@
 #!maicro
 #---
-# title: mAIcro Apps Unified Course Setup
-# description: Installs Canvas and creates one repeatable Apps, Sheets and Canvas demonstration.
-# difficulty: intermediate
-# estimated_time: 3m
-# tags: [apps, sheets, canvas, demo]
+# title: Harbour: Apps course setup
+# description: A strict, repeatable setup for a busy four-person team across every mAIcro App.
+# difficulty: beginner
+# estimated_time: 2m
+# tags: [apps, team, collaboration]
 # intent: setup
 #---
 
-###> STEP 1 — INSTALL CANVAS
+###> STEP 1 - CHECK ACCOUNTS BEFORE SIDE EFFECTS
 #{
-# ## Make Canvas available in this Instance
-# Runs the Canvas installer before any course data is created. Existing
-# Canvas data is retained, so this step is safe to run again.
-#
+# Run 08.prepare_sso_accounts.gql once in SSO with its administrator session, then select this Instance.
+# This preflight verifies all four active accounts before installing or creating anything.
+# The course targets the selected Instance; shared files use /maicroverse/apps for a consistent training path.
+# The remaining steps never reset team passwords or erase user work.
+#}
+mutation PreflightHarbour { preflight:AppsDemoSeed(input:{
+  preflight: true,
+  team: "Harbour Launch Team",
+  people: [
+    {
+      name: "Mike",
+      email: "mike@maicrobuilt.com"
+    },
+    {
+      name: "Chris",
+      email: "chris@maicrobuilt.com"
+    },
+    {
+      name: "Mary",
+      email: "mary@maicrobuilt.com"
+    },
+    {
+      name: "Thanh",
+      email: "thanh@maicrobuilt.com"
+    }
+  ]
+}) {people team} }
+
+###> STEP 2 - ENSURE CANVAS AND PERMISSIONS
+#{
+# Reuse or install Canvas and verify its contracts before seeding.
 # stepinto: scripts/courses/23000.apps/06.install_canvas.gql
 #}
-mutation Step1_InstallCanvas {
-  DbExecute(path: "scripts/courses/23000.apps/06.install_canvas.gql") { success message }
-}
+mutation RunStep2 { step2:DbExecute(path:"scripts/courses/23000.apps/06.install_canvas.gql") {success message} }
 
-###> STEP 2 — FETCH APPS DEMO FILES
+###> CHECK STEP 2
 #{
-# ## Load shared Docs, Slides and sample files
-# Downloads the repository-owned Apps demo content into `/maicroverse/apps`.
-# Only matching course paths are refreshed; unrelated files are retained.
-#
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep2 { AssertOrThrow(actual:"{{step2.success}}",op:"eq",expected:"true",message:"06.install_canvas.gql failed. Inspect the preceding step result before continuing.") {success} }
+
+###> STEP 3 - CREATE SHARED DOCS AND SLIDES
+#{
+# Create readable, self-contained assets in Storage. Existing files and edits remain.
 # stepinto: scripts/courses/23000.apps/02.fetch_demo_files.gql
 #}
-mutation Step2_FetchFiles {
-  DbExecute(path: "scripts/courses/23000.apps/02.fetch_demo_files.gql") { success message }
-}
+mutation RunStep3 { step3:DbExecute(path:"scripts/courses/23000.apps/02.fetch_demo_files.gql") {success message} }
 
-###> STEP 3 — SEED THE COLLABORATION STORY
+###> CHECK STEP 3
 #{
-# ## Build the Northstar team activity
-# Creates repeatable People, Chat, Mail, Calendar and Forms data for the same
-# demonstration team. Requires an Instance admin context.
-#
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep3 { AssertOrThrow(actual:"{{step3.success}}",op:"eq",expected:"true",message:"02.fetch_demo_files.gql failed. Inspect the preceding step result before continuing.") {success} }
+
+###> STEP 4 - BUILD THE BUSY TEAM STORY
+#{
+# Ensure the team and connected channels, direct chats, Mail, Calendar and Forms activity.
 # stepinto: scripts/courses/23000.apps/04.seed_collaboration.gql
 #}
-mutation Step3_SeedCollaboration {
-  DbExecute(path: "scripts/courses/23000.apps/04.seed_collaboration.gql") { success message }
-}
+mutation RunStep4 { step4:DbExecute(path:"scripts/courses/23000.apps/04.seed_collaboration.gql") {success message} }
 
-###> STEP 4 — CREATE DEMO SHEETS
+###> CHECK STEP 4
 #{
-# ## Create editable workbook examples
-# Resets the named project, budget and support workbooks to the course baseline.
-# Learners can use these examples to explore formulas, choices and shared data.
-#
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep4 { AssertOrThrow(actual:"{{step4.success}}",op:"eq",expected:"true",message:"04.seed_collaboration.gql failed. Inspect the preceding step result before continuing.") {success} }
+
+###> STEP 5 - CREATE FOUR SHARED WORKBOOKS
+#{
+# Create project, budget, quality and pilot-roster Sheets with choices and calculated columns.
 # stepinto: scripts/courses/23000.apps/05.seed_sheets.gql
 #}
-mutation Step4_SeedSheets {
-  DbExecute(path: "scripts/courses/23000.apps/05.seed_sheets.gql") { success message }
-}
+mutation RunStep5 { step5:DbExecute(path:"scripts/courses/23000.apps/05.seed_sheets.gql") {success message} }
 
-###> STEP 5 — VERIFY CANVAS
+###> CHECK STEP 5
 #{
-# ## Confirm Canvas readiness
-# Checks the Canvas role, modules and board/workbook/dashboard operations before
-# the learner opens the app.
-#
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep5 { AssertOrThrow(actual:"{{step5.success}}",op:"eq",expected:"true",message:"05.seed_sheets.gql failed. Inspect the preceding step result before continuing.") {success} }
+
+###> STEP 6 - CONNECT DELIVERY AND CUSTOMER EXPERIENCE
+#{
+# Create two boards with cards, checklists, history, tasks and notes.
+# stepinto: scripts/courses/23000.apps/09.seed_canvas.gql
+#}
+mutation RunStep6 { step6:DbExecute(path:"scripts/courses/23000.apps/09.seed_canvas.gql") {success message} }
+
+###> CHECK STEP 6
+#{
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep6 { AssertOrThrow(actual:"{{step6.success}}",op:"eq",expected:"true",message:"09.seed_canvas.gql failed. Inspect the preceding step result before continuing.") {success} }
+
+###> STEP 7 - VERIFY CANVAS CONTRACTS
+#{
+# Inspect the installed operation contracts.
 # stepinto: scripts/courses/23000.apps/07.verify_canvas.gql
 #}
-mutation Step5_VerifyCanvas {
-  DbExecute(path: "scripts/courses/23000.apps/07.verify_canvas.gql") { success message }
-}
+mutation RunStep7 { step7:DbExecute(path:"scripts/courses/23000.apps/07.verify_canvas.gql") {success message} }
 
-###> STEP 6 — VERIFY THE APPS DEMO
+###> CHECK STEP 7
 #{
-# ## Confirm the unified dataset
-# Verifies the shared files, collaboration history, Sheets workbooks and Canvas
-# installation. Any missing prerequisite stops the setup with an explicit error.
-#
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep7 { AssertOrThrow(actual:"{{step7.success}}",op:"eq",expected:"true",message:"07.verify_canvas.gql failed. Inspect the preceding step result before continuing.") {success} }
+
+###> STEP 8 - VERIFY THE COMPLETE DATASET
+#{
+# Assert the measurable output before asking learners to sign in.
 # stepinto: scripts/courses/23000.apps/03.verify_demo_files.gql
 #}
-mutation Step6_VerifyApps {
-  DbExecute(path: "scripts/courses/23000.apps/03.verify_demo_files.gql") { success message }
-}
+mutation RunStep8 { step8:DbExecute(path:"scripts/courses/23000.apps/03.verify_demo_files.gql") {success message} }
+
+###> CHECK STEP 8
+#{
+# Stop immediately if the preceding nested script returned success: false.
+#}
+query CheckStep8 { AssertOrThrow(actual:"{{step8.success}}",op:"eq",expected:"true",message:"03.verify_demo_files.gql failed. Inspect the preceding step result before continuing.") {success} }

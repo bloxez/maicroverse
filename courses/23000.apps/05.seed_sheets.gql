@@ -1,11 +1,518 @@
 #!maicro
 #---
-# title: Seed Apps Sheets
-# description: Creates useful project and support workbooks.
+# title: Harbour: create four useful shared Sheets
+# description: Project plan, budget, quality tracker and twelve-customer pilot roster with formulas and choices.
 # difficulty: beginner
-# estimated_time: 20s
-# tags: [apps, sheets]
+# estimated_time: 2m
+# tags: [apps, team, collaboration]
 # intent: setup
 #---
-###> CREATE SHEETS
-mutation SeedSheets { project:SheetCreate(name:"northstar-project-plan",folder:"/maicroverse/apps/sheets",description:"Northstar project plan",replace:true,columns:[{name:"Phase",type:"text"},{name:"Owner",type:"text"},{name:"Status",type:"choice",choices:["Complete","In progress","Not started"]},{name:"Effort",type:"number"}],rows:[{Phase:"Discovery",Owner:"Alex",Status:"Complete",Effort:5},{Phase:"Prototype",Owner:"Sam",Status:"In progress",Effort:10},{Phase:"Review",Owner:"Jordan",Status:"Not started",Effort:3}]){id path} support:SheetCreate(name:"northstar-support-tracker",folder:"/maicroverse/apps/sheets",description:"Northstar support queue",replace:true,columns:[{name:"Ticket",type:"text"},{name:"Priority",type:"choice",choices:["Low","Medium","High"]},{name:"Owner",type:"text"},{name:"Status",type:"choice",choices:["Open","In progress","Resolved"]}],rows:[{Ticket:"SUP-101",Priority:"High",Owner:"Alex",Status:"Open"},{Ticket:"SUP-102",Priority:"Medium",Owner:"Sam",Status:"In progress"}]){id path} }
+
+###> STEP 1 - CREATE SHARED WORKBOOKS
+#{
+# Requires the course helper module and administrator access.
+# All four workbooks use shared Instance Storage scope, not an admin-only personal scope.
+# Existing workbooks are preserved, including learner edits. Remaining effort, planned spend and variance are calculated columns.
+# The data below matches Docs, Chat, Mail, Calendar and Canvas.
+#}
+mutation CreateHarbourSheets { appsCourseSheets(sheets:[
+  {
+    name: "harbour-project-plan",
+    description: "Named delivery commitments, remaining effort and review status for the Harbour pilot.",
+    columns: [
+      {
+        name: "ID",
+        type: "text"
+      },
+      {
+        name: "Work",
+        type: "text"
+      },
+      {
+        name: "Owner",
+        type: "choice",
+        choices: [
+          "Mike",
+          "Chris",
+          "Mary",
+          "Thanh"
+        ]
+      },
+      {
+        name: "Status",
+        type: "choice",
+        choices: [
+          "Not started",
+          "In progress",
+          "Complete"
+        ]
+      },
+      {
+        name: "Planned",
+        type: "number"
+      },
+      {
+        name: "Done",
+        type: "number"
+      },
+      {
+        name: "Remaining",
+        type: "number",
+        formula: "=[Planned]-[Done]"
+      }
+    ],
+    rows: [
+      {
+        ID: "H-101",
+        Work: "Pilot scope",
+        Owner: "Mike",
+        Status: "Complete",
+        Planned: 2,
+        Done: 2
+      },
+      {
+        ID: "H-102",
+        Work: "Customer interviews",
+        Owner: "Mary",
+        Status: "Complete",
+        Planned: 6,
+        Done: 6
+      },
+      {
+        ID: "H-103",
+        Work: "Invite flow",
+        Owner: "Chris",
+        Status: "Complete",
+        Planned: 8,
+        Done: 8
+      },
+      {
+        ID: "H-104",
+        Work: "Permission boundary",
+        Owner: "Thanh",
+        Status: "Complete",
+        Planned: 5,
+        Done: 5
+      },
+      {
+        ID: "H-105",
+        Work: "Onboarding copy",
+        Owner: "Mary",
+        Status: "Complete",
+        Planned: 3,
+        Done: 3
+      },
+      {
+        ID: "H-106",
+        Work: "Reporting summary",
+        Owner: "Chris",
+        Status: "In progress",
+        Planned: 8,
+        Done: 6
+      },
+      {
+        ID: "H-107",
+        Work: "Feedback confirmation",
+        Owner: "Chris",
+        Status: "In progress",
+        Planned: 3,
+        Done: 1
+      },
+      {
+        ID: "H-108",
+        Work: "Mobile regression",
+        Owner: "Thanh",
+        Status: "Not started",
+        Planned: 4,
+        Done: 0
+      },
+      {
+        ID: "H-109",
+        Work: "Launch deck",
+        Owner: "Mary",
+        Status: "Complete",
+        Planned: 4,
+        Done: 4
+      },
+      {
+        ID: "H-110",
+        Work: "Rollback rehearsal",
+        Owner: "Chris",
+        Status: "Not started",
+        Planned: 3,
+        Done: 0
+      },
+      {
+        ID: "H-111",
+        Work: "Go/no-go decision",
+        Owner: "Mike",
+        Status: "Not started",
+        Planned: 2,
+        Done: 0
+      },
+      {
+        ID: "H-112",
+        Work: "Pilot retrospective",
+        Owner: "Mary",
+        Status: "Not started",
+        Planned: 3,
+        Done: 0
+      }
+    ]
+  },
+  {
+    name: "harbour-budget",
+    description: "Pilot planned spend 3900; cap 4800. Keep contingency until evidence supports expansion.",
+    columns: [
+      {
+        name: "Item",
+        type: "text"
+      },
+      {
+        name: "Owner",
+        type: "choice",
+        choices: [
+          "Mike",
+          "Chris",
+          "Mary",
+          "Thanh"
+        ]
+      },
+      {
+        name: "Quantity",
+        type: "number"
+      },
+      {
+        name: "UnitCost",
+        type: "number"
+      },
+      {
+        name: "Planned",
+        type: "number",
+        formula: "=[Quantity]*[UnitCost]"
+      },
+      {
+        name: "Actual",
+        type: "number"
+      },
+      {
+        name: "Variance",
+        type: "number",
+        formula: "=[Planned]-[Actual]"
+      }
+    ],
+    rows: [
+      {
+        Item: "Customer interviews",
+        Owner: "Mary",
+        Quantity: 6,
+        UnitCost: 100,
+        Actual: 560
+      },
+      {
+        Item: "Delivery implementation",
+        Owner: "Chris",
+        Quantity: 10,
+        UnitCost: 150,
+        Actual: 1350
+      },
+      {
+        Item: "Quality checks",
+        Owner: "Thanh",
+        Quantity: 5,
+        UnitCost: 120,
+        Actual: 480
+      },
+      {
+        Item: "Support sessions",
+        Owner: "Mary",
+        Quantity: 4,
+        UnitCost: 100,
+        Actual: 200
+      },
+      {
+        Item: "Launch rehearsal",
+        Owner: "Mike",
+        Quantity: 3,
+        UnitCost: 100,
+        Actual: 150
+      },
+      {
+        Item: "Contingency",
+        Owner: "Mike",
+        Quantity: 1,
+        UnitCost: 500,
+        Actual: 0
+      }
+    ]
+  },
+  {
+    name: "harbour-quality-tracker",
+    description: "Evidence-led quality queue: access and invite failures block release; cosmetic issues have owners.",
+    columns: [
+      {
+        name: "Ticket",
+        type: "text"
+      },
+      {
+        name: "Issue",
+        type: "text"
+      },
+      {
+        name: "Owner",
+        type: "choice",
+        choices: [
+          "Mike",
+          "Chris",
+          "Mary",
+          "Thanh"
+        ]
+      },
+      {
+        name: "Severity",
+        type: "choice",
+        choices: [
+          "Low",
+          "Medium",
+          "High",
+          "Critical"
+        ]
+      },
+      {
+        name: "Status",
+        type: "choice",
+        choices: [
+          "Open",
+          "In progress",
+          "Resolved"
+        ]
+      },
+      {
+        name: "NextAction",
+        type: "text"
+      }
+    ],
+    rows: [
+      {
+        Ticket: "QA-101",
+        Issue: "Invite reaches pilot account",
+        Owner: "Thanh",
+        Severity: "Critical",
+        Status: "Resolved",
+        NextAction: "End-to-end rehearsal passed"
+      },
+      {
+        Ticket: "QA-102",
+        Issue: "Permission boundary",
+        Owner: "Thanh",
+        Severity: "Critical",
+        Status: "Resolved",
+        NextAction: "Team access verified; no cross-team data"
+      },
+      {
+        Ticket: "QA-103",
+        Issue: "Mobile checklist wording",
+        Owner: "Mary",
+        Severity: "Medium",
+        Status: "Resolved",
+        NextAction: "Use choose your Instance"
+      },
+      {
+        Ticket: "QA-104",
+        Issue: "Feedback saved confirmation",
+        Owner: "Chris",
+        Severity: "Medium",
+        Status: "In progress",
+        NextAction: "Apply Mary copy; ask Thanh for regression"
+      },
+      {
+        Ticket: "QA-105",
+        Issue: "Reporting totals",
+        Owner: "Chris",
+        Severity: "High",
+        Status: "In progress",
+        NextAction: "Compare summary with budget and roster"
+      },
+      {
+        Ticket: "QA-106",
+        Issue: "Support contact visible",
+        Owner: "Mary",
+        Severity: "Medium",
+        Status: "Resolved",
+        NextAction: "Playbook reviewed"
+      },
+      {
+        Ticket: "QA-107",
+        Issue: "Rollback ownership",
+        Owner: "Chris",
+        Severity: "High",
+        Status: "Open",
+        NextAction: "Demonstrate at rehearsal"
+      },
+      {
+        Ticket: "QA-108",
+        Issue: "Long document title",
+        Owner: "Thanh",
+        Severity: "Low",
+        Status: "Open",
+        NextAction: "Check truncation and hover details"
+      },
+      {
+        Ticket: "QA-109",
+        Issue: "Launch deck consistency",
+        Owner: "Mary",
+        Severity: "Low",
+        Status: "Resolved",
+        NextAction: "Matches launch brief"
+      },
+      {
+        Ticket: "QA-110",
+        Issue: "Final mobile regression",
+        Owner: "Thanh",
+        Severity: "High",
+        Status: "Open",
+        NextAction: "Run before go/no-go"
+      }
+    ]
+  },
+  {
+    name: "harbour-pilot-roster",
+    description: "Twelve fictional pilot customers with onboarding stages and named support ownership.",
+    columns: [
+      {
+        name: "Customer",
+        type: "text"
+      },
+      {
+        name: "Organisation",
+        type: "text"
+      },
+      {
+        name: "Contact",
+        type: "choice",
+        choices: [
+          "Mike",
+          "Chris",
+          "Mary",
+          "Thanh"
+        ]
+      },
+      {
+        name: "Stage",
+        type: "choice",
+        choices: [
+          "Invited",
+          "Onboarding",
+          "Ready",
+          "Needs help"
+        ]
+      },
+      {
+        name: "Goal",
+        type: "text"
+      },
+      {
+        name: "NextAction",
+        type: "text"
+      }
+    ],
+    rows: [
+      {
+        Customer: "Avery",
+        Organisation: "Juniper Studio",
+        Contact: "Mary",
+        Stage: "Ready",
+        Goal: "Find the shared launch brief",
+        NextAction: "Collect feedback"
+      },
+      {
+        Customer: "Morgan",
+        Organisation: "Cedar Works",
+        Contact: "Mary",
+        Stage: "Onboarding",
+        Goal: "Finish the checklist",
+        NextAction: "Customer check-in"
+      },
+      {
+        Customer: "Riley",
+        Organisation: "Harbour Design",
+        Contact: "Chris",
+        Stage: "Ready",
+        Goal: "Review a shared sheet",
+        NextAction: "Confirm reporting"
+      },
+      {
+        Customer: "Casey",
+        Organisation: "Atlas Workshop",
+        Contact: "Mary",
+        Stage: "Invited",
+        Goal: "Join the pilot",
+        NextAction: "Follow up invitation"
+      },
+      {
+        Customer: "Jamie",
+        Organisation: "North Pier",
+        Contact: "Thanh",
+        Stage: "Needs help",
+        Goal: "Understand confirmation",
+        NextAction: "Verify QA-104"
+      },
+      {
+        Customer: "Quinn",
+        Organisation: "Meadow Team",
+        Contact: "Mary",
+        Stage: "Ready",
+        Goal: "Find a support contact",
+        NextAction: "Collect feedback"
+      },
+      {
+        Customer: "Taylor",
+        Organisation: "Coastline Lab",
+        Contact: "Chris",
+        Stage: "Onboarding",
+        Goal: "Review delivery plan",
+        NextAction: "Help with first session"
+      },
+      {
+        Customer: "Skyler",
+        Organisation: "Maple Projects",
+        Contact: "Thanh",
+        Stage: "Ready",
+        Goal: "Check mobile flow",
+        NextAction: "Record regression evidence"
+      },
+      {
+        Customer: "Alex",
+        Organisation: "Bridge Studio",
+        Contact: "Mary",
+        Stage: "Invited",
+        Goal: "Find shared materials",
+        NextAction: "Send welcome note"
+      },
+      {
+        Customer: "Sam",
+        Organisation: "Orchard Group",
+        Contact: "Chris",
+        Stage: "Ready",
+        Goal: "Read launch scope",
+        NextAction: "Review readiness"
+      },
+      {
+        Customer: "Jordan",
+        Organisation: "Lighthouse Team",
+        Contact: "Thanh",
+        Stage: "Onboarding",
+        Goal: "Complete feedback",
+        NextAction: "Confirm saved message"
+      },
+      {
+        Customer: "Robin",
+        Organisation: "Fern Collective",
+        Contact: "Mary",
+        Stage: "Needs help",
+        Goal: "Return after interruption",
+        NextAction: "Check checklist progress"
+      }
+    ]
+  }
+]) }

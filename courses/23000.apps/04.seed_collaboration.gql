@@ -1,14 +1,986 @@
 #!maicro
 #---
-# title: Seed Apps Busy Team
-# description: Admin-only repeatable Northstar team scenario across all Apps.
-# difficulty: intermediate
-# estimated_time: 30s
-# tags: [apps, collaboration, seed]
+# title: Harbour: seed a busy collaboration team
+# description: Four relatable collaborators with connected Chat, internal Mail, Calendar and Forms activity.
+# difficulty: beginner
+# estimated_time: 2m
+# tags: [apps, team, collaboration]
 # intent: setup
 #---
-###> SEED TEAM STORY
+
+###> STEP 1 - SEED THE TEAM STORY
 #{
-# Links the existing SSO demo accounts and creates the connected cross-app story.
+# Requires prepared SSO accounts, Canvas and the apps_team role.
+# Four users share a team, four channels and four direct conversations.
+# Reruns preserve read state, replies and matching records.
+# All story content is visible below; no backend scenario shortcut is used.
 #}
-mutation SeedApps { AppsDemoSeed(input:{scenario:"northstar"}){people team channels messages mail events forms submissions canvases cards} }
+mutation SeedHarbour { AppsDemoSeed(input:{
+  team: "Harbour Launch Team",
+  people: [
+    {
+      name: "Mike",
+      email: "mike@maicrobuilt.com"
+    },
+    {
+      name: "Chris",
+      email: "chris@maicrobuilt.com"
+    },
+    {
+      name: "Mary",
+      email: "mary@maicrobuilt.com"
+    },
+    {
+      name: "Thanh",
+      email: "thanh@maicrobuilt.com"
+    }
+  ],
+  roles: [
+    "apps_team"
+  ],
+  chat: [
+    {
+      name: "team-room",
+      description: "Daily coordination, decisions and links for the Harbour pilot.",
+      messages: [
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Welcome to Harbour launch week! Our goal is a calm, useful customer onboarding pilot, not a feature race. Chris owns delivery, Mary owns customer experience and Thanh owns quality.",
+          sent_at: "2026-12-30T09:00:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "I interviewed six pilot customers. They want a clear checklist and a human contact; the interview synthesis is in /maicroverse/apps/docs/customer-interviews.md.",
+          sent_at: "2026-12-30T09:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "The delivery plan is in /maicroverse/apps/sheets/harbour-project-plan.sheets. Onboarding is green; reporting needs another review.",
+          sent_at: "2026-12-30T09:24:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "I added the permission checks and a mobile test pass to the Launch Delivery Canvas. Please pick up the tasks with your name.",
+          sent_at: "2026-12-30T09:36:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Decision: keep the pilot to 12 customers. No new integrations this week. Mary, please update the launch brief and deck.",
+          sent_at: "2026-12-31T09:00:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Done. The pilot-launch.slides deck now explains scope, customer promise and success measures.",
+          sent_at: "2026-12-31T09:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Stand-up update: invite flow is complete, reporting is in progress, export is deliberately deferred.",
+          sent_at: "2026-12-31T09:24:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "I found a confusing error on the invitation screen. Added a card in Issues with steps and a note.",
+          sent_at: "2026-12-31T09:36:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "I can help with the wording after lunch. The support playbook includes a response example.",
+          sent_at: "2027-01-01T09:00:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Thanks team. Our next decision is go/no-go after the readiness review. Use Mail for the approval so it does not get lost.",
+          sent_at: "2027-01-01T09:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "The budget sheet is updated: we are below the 4800 pilot cap, with a 500 contingency.",
+          sent_at: "2027-01-01T09:24:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "First quality pass is complete. Two small issues remain; the quality tracker has owners and next steps.",
+          sent_at: "2027-01-01T09:36:00.000Z"
+        }
+      ]
+    },
+    {
+      name: "customer-voice",
+      description: "Pilot feedback, onboarding interviews and support follow-up.",
+      messages: [
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Pilot customer feedback: setup is quick, but the first-run checklist needs a clearer next action.",
+          sent_at: "2026-12-30T10:00:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "Reproduced on a narrow screen. I logged QA-103 and attached the expected behaviour to the customer journey card.",
+          sent_at: "2026-12-30T10:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "I can ship the checklist copy change today without changing the flow.",
+          sent_at: "2026-12-30T10:24:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Approved. Keep the change small and tell the pilot group what improved.",
+          sent_at: "2026-12-30T10:36:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "The pilot-feedback form has responses from all four of us. Please review the comments, not just the scores.",
+          sent_at: "2026-12-31T10:00:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "The revised checklist passes the mobile test. QA-103 is resolved.",
+          sent_at: "2026-12-31T10:12:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Prepared the next customer check-in agenda in /maicroverse/apps/docs/customer-check-in.md.",
+          sent_at: "2026-12-31T10:24:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Support ownership is now explicit: Mary handles onboarding questions; Thanh triages reproducible bugs.",
+          sent_at: "2026-12-31T10:36:00.000Z"
+        }
+      ]
+    },
+    {
+      name: "delivery-room",
+      description: "Delivery risks, build handoffs and release readiness.",
+      messages: [
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Build handoff: invite flow and Storage links are ready for testing.",
+          sent_at: "2026-12-30T11:00:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "I am testing Chris to Mary handoff and checking that team documents open from Storage.",
+          sent_at: "2026-12-30T11:12:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Please keep the Canvas statuses accurate. Done means reviewed, not simply coded.",
+          sent_at: "2026-12-30T11:24:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Reporting summary is in WIP. The budget formula and project tracker totals are ready for review.",
+          sent_at: "2026-12-30T11:36:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Reviewed the Docs brief and launch deck. Customer language is consistent now.",
+          sent_at: "2026-12-31T11:00:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "Permission boundary passed. Launch Delivery has the quality tasks and final sign-off checklist.",
+          sent_at: "2026-12-31T11:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Release notes drafted in Docs. We have one known low-priority limitation, explicitly documented.",
+          sent_at: "2026-12-31T11:24:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Good. Do not hide the limitation; our pilot promises are deliberately narrow.",
+          sent_at: "2026-12-31T11:36:00.000Z"
+        }
+      ]
+    },
+    {
+      name: "launch-room",
+      description: "Launch checklist, announcements and go/no-go decisions.",
+      messages: [
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Launch rehearsal is booked in Calendar. Everyone has an invitation; please RSVP.",
+          sent_at: "2026-12-30T12:00:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Customer announcement is drafted in Mail and the launch deck is ready.",
+          sent_at: "2026-12-30T12:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Delivery checklist: invite flow done, reporting in review, rollout switch ready.",
+          sent_at: "2026-12-30T12:24:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "I accepted the rehearsal and marked the remaining regression task in progress.",
+          sent_at: "2026-12-30T12:36:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "I will walk through the customer journey Canvas during the rehearsal.",
+          sent_at: "2026-12-31T12:00:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Success measures: 12 customers invited, 10 complete onboarding, no critical issues.",
+          sent_at: "2026-12-31T12:12:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Rollback ownership is mine. The support playbook has the escalation route.",
+          sent_at: "2026-12-31T12:24:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "Final check: all four team members can find each other in People and work across the Apps.",
+          sent_at: "2026-12-31T12:36:00.000Z"
+        }
+      ]
+    },
+    {
+      participants: [
+        "chris@maicrobuilt.com",
+        "mary@maicrobuilt.com"
+      ],
+      opened_at: "2026-12-31T08:00:00.000Z",
+      messages: [
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Could you review the onboarding checklist copy before I freeze the build?",
+          sent_at: "2027-01-01T11:00:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Yes. Replace “configure workspace” with “choose your Instance” and link the support guide.",
+          sent_at: "2027-01-01T11:07:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Updated. Thank you; that makes the first step much clearer.",
+          sent_at: "2027-01-01T11:14:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Reviewed and approved. I will use the same wording in the launch deck.",
+          sent_at: "2027-01-01T11:21:00.000Z"
+        }
+      ]
+    },
+    {
+      participants: [
+        "mike@maicrobuilt.com",
+        "thanh@maicrobuilt.com"
+      ],
+      opened_at: "2026-12-31T08:00:00.000Z",
+      messages: [
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "What would stop us from running the pilot this week?",
+          sent_at: "2027-01-01T11:00:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "A permission leak or a broken invite flow. Both are covered in the quality tracker; cosmetic issues are not blockers.",
+          sent_at: "2027-01-01T11:07:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Agreed. Please record that in the readiness review so our decision is transparent.",
+          sent_at: "2027-01-01T11:14:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "Added to the Canvas note and accepted the review invitation.",
+          sent_at: "2027-01-01T11:21:00.000Z"
+        }
+      ]
+    },
+    {
+      participants: [
+        "mary@maicrobuilt.com",
+        "thanh@maicrobuilt.com"
+      ],
+      opened_at: "2026-12-31T08:00:00.000Z",
+      messages: [
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "A customer could not tell whether their feedback was submitted. Can you check?",
+          sent_at: "2027-01-01T11:00:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "I reproduced the ambiguous confirmation. The response is saved, but the message needs work.",
+          sent_at: "2027-01-01T11:07:00.000Z"
+        },
+        {
+          sender_email: "mary@maicrobuilt.com",
+          body: "Suggested copy: “Thanks, your feedback is saved for the team.”",
+          sent_at: "2027-01-01T11:14:00.000Z"
+        },
+        {
+          sender_email: "thanh@maicrobuilt.com",
+          body: "That works. Added it to QA-104 with Chris as owner.",
+          sent_at: "2027-01-01T11:21:00.000Z"
+        }
+      ]
+    },
+    {
+      participants: [
+        "mike@maicrobuilt.com",
+        "chris@maicrobuilt.com"
+      ],
+      opened_at: "2026-12-31T08:00:00.000Z",
+      messages: [
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Is the budget still safe if the pilot needs one extra support session?",
+          sent_at: "2027-01-01T11:00:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Yes. Planned cost is 3900 against a 4800 cap. The budget workbook includes contingency and the variance.",
+          sent_at: "2027-01-01T11:07:00.000Z"
+        },
+        {
+          sender_email: "mike@maicrobuilt.com",
+          body: "Great. Keep the contingency intact until we have customer evidence.",
+          sent_at: "2027-01-01T11:14:00.000Z"
+        },
+        {
+          sender_email: "chris@maicrobuilt.com",
+          body: "Will do. I have not added the deferred export work.",
+          sent_at: "2027-01-01T11:21:00.000Z"
+        }
+      ]
+    }
+  ],
+  mail: [
+    {
+      sender_email: "mike@maicrobuilt.com",
+      recipients: [
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "mary@maicrobuilt.com"
+        },
+        {
+          email: "thanh@maicrobuilt.com"
+        }
+      ],
+      subject: "Harbour pilot: scope and owners",
+      body: "Team, we are launching a 12-customer onboarding pilot. Chris owns delivery, Mary owns customer experience, Thanh owns quality. Read the launch brief in Storage, review the project sheet, and use the Launch Delivery Canvas for actions. No new integrations or export feature this week. Please reply with risks before the readiness meeting.",
+      sent_at: "2026-12-30T10:00:00.000Z"
+    },
+    {
+      sender_email: "chris@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mike@maicrobuilt.com"
+        },
+        {
+          email: "mary@maicrobuilt.com"
+        },
+        {
+          email: "thanh@maicrobuilt.com"
+        }
+      ],
+      subject: "Re: Harbour pilot: scope and owners",
+      body: "Delivery is on track. Invite flow is complete. Reporting needs a final review and export is deferred. Project plan and budget are current in /maicroverse/apps/sheets. I own rollback and will demonstrate it at rehearsal.",
+      sent_at: "2026-12-30T10:11:00.000Z"
+    },
+    {
+      sender_email: "mary@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mike@maicrobuilt.com"
+        },
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "thanh@maicrobuilt.com"
+        }
+      ],
+      subject: "Re: Harbour pilot: scope and owners",
+      body: "Customer interviews support the narrow scope. I have updated customer-interviews.md, the launch brief and pilot-launch.slides. We should promise an understandable checklist and a clear support contact, not an automated rollout.",
+      sent_at: "2026-12-30T10:22:00.000Z"
+    },
+    {
+      sender_email: "thanh@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mike@maicrobuilt.com"
+        },
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "mary@maicrobuilt.com"
+        }
+      ],
+      subject: "Re: Harbour pilot: scope and owners",
+      body: "Quality plan is ready. Permission boundaries and invite delivery are release blockers. Mobile copy and confirmation polish are tracked with owners. See the quality tracker and Canvas notes.",
+      sent_at: "2026-12-30T10:33:00.000Z"
+    },
+    {
+      sender_email: "mary@maicrobuilt.com",
+      recipients: [
+        {
+          email: "chris@maicrobuilt.com"
+        }
+      ],
+      subject: "Review requested: onboarding copy",
+      body: "Please review the first-run checklist text in the support playbook. The main change is “choose your Instance”. Can we ship that without adding another step?",
+      sent_at: "2026-12-31T10:00:00.000Z"
+    },
+    {
+      sender_email: "chris@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mary@maicrobuilt.com"
+        }
+      ],
+      subject: "Re: Review requested: onboarding copy",
+      body: "Yes. The copy change is small and the flow stays unchanged. I will ship it after Thanh runs the mobile regression.",
+      sent_at: "2026-12-31T10:11:00.000Z"
+    },
+    {
+      sender_email: "thanh@maicrobuilt.com",
+      recipients: [
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "mary@maicrobuilt.com"
+        }
+      ],
+      subject: "Quality handoff: two remaining checks",
+      body: "The permission checks passed. QA-103 mobile checklist is resolved. QA-104 feedback confirmation still needs the revised text and one regression pass. Both are assigned in Launch Delivery.",
+      sent_at: "2026-12-31T10:22:00.000Z"
+    },
+    {
+      sender_email: "mike@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mary@maicrobuilt.com"
+        }
+      ],
+      subject: "Customer check-in agenda approved",
+      body: "The agenda is useful and specific. Please ask customers to complete the pilot-feedback form after the call. We will review the comments together at the retrospective.",
+      sent_at: "2026-12-31T10:33:00.000Z"
+    },
+    {
+      sender_email: "mary@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mike@maicrobuilt.com"
+        },
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "thanh@maicrobuilt.com"
+        }
+      ],
+      subject: "Pilot feedback: early themes",
+      body: "All four internal rehearsals have feedback. The positive theme is clear ownership. The improvement theme is making first-run confirmations obvious. I added both to the customer journey Canvas.",
+      sent_at: "2027-01-01T10:00:00.000Z"
+    },
+    {
+      sender_email: "chris@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mike@maicrobuilt.com"
+        }
+      ],
+      subject: "Budget review: contingency retained",
+      body: "The planned spend is within our cap and contingency is still available. The budget sheet has quantities, unit cost, totals and variance. We have not included deferred work.",
+      sent_at: "2027-01-01T10:11:00.000Z"
+    },
+    {
+      sender_email: "mike@maicrobuilt.com",
+      recipients: [
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "mary@maicrobuilt.com"
+        },
+        {
+          email: "thanh@maicrobuilt.com"
+        }
+      ],
+      subject: "Readiness review: evidence before approval",
+      body: "Bring the launch deck, project status, quality tracker and customer feedback. We approve only when blocker checks pass and support ownership is clear. The Calendar invitation has the agenda.",
+      sent_at: "2027-01-01T10:22:00.000Z"
+    },
+    {
+      sender_email: "thanh@maicrobuilt.com",
+      recipients: [
+        {
+          email: "mike@maicrobuilt.com"
+        },
+        {
+          email: "chris@maicrobuilt.com"
+        },
+        {
+          email: "mary@maicrobuilt.com"
+        }
+      ],
+      subject: "Rehearsal checklist ready",
+      body: "I accepted the rehearsal invite. Each person has a named task on the board. We will test a customer invite, open the shared Docs and Sheets, submit feedback and check Mail delivery.",
+      sent_at: "2027-01-01T10:33:00.000Z"
+    }
+  ],
+  calendar: [
+    {
+      owner_email: "mike@maicrobuilt.com",
+      title: "Harbour team stand-up",
+      description: "Daily priorities, blockers and owner handoffs. Bring the project plan and Launch Delivery Canvas.",
+      location: "Team room",
+      starts: "2027-01-02T09:00:00.000Z",
+      ends: "2027-01-02T09:30:00.000Z",
+      all_day: false,
+      invitations: [
+        {
+          email: "chris@maicrobuilt.com",
+          status: "accepted"
+        },
+        {
+          email: "mary@maicrobuilt.com",
+          status: "tentative"
+        },
+        {
+          email: "thanh@maicrobuilt.com",
+          status: "pending"
+        }
+      ]
+    },
+    {
+      owner_email: "mary@maicrobuilt.com",
+      title: "Pilot customer check-in",
+      description: "Walk through customer-check-in.md, test the checklist and collect pilot-feedback responses.",
+      location: "Customer room",
+      starts: "2027-01-03T10:00:00.000Z",
+      ends: "2027-01-03T10:45:00.000Z",
+      all_day: false,
+      invitations: [
+        {
+          email: "mike@maicrobuilt.com",
+          status: "tentative"
+        },
+        {
+          email: "chris@maicrobuilt.com",
+          status: "pending"
+        },
+        {
+          email: "thanh@maicrobuilt.com",
+          status: "accepted"
+        }
+      ]
+    },
+    {
+      owner_email: "thanh@maicrobuilt.com",
+      title: "Quality readiness review",
+      description: "Review permission boundary, invite delivery, QA-103 and QA-104. Record evidence before approval.",
+      location: "Review room",
+      starts: "2027-01-04T13:00:00.000Z",
+      ends: "2027-01-04T13:45:00.000Z",
+      all_day: false,
+      invitations: [
+        {
+          email: "mike@maicrobuilt.com",
+          status: "pending"
+        },
+        {
+          email: "chris@maicrobuilt.com",
+          status: "accepted"
+        },
+        {
+          email: "mary@maicrobuilt.com",
+          status: "tentative"
+        }
+      ]
+    },
+    {
+      owner_email: "chris@maicrobuilt.com",
+      title: "Launch rehearsal",
+      description: "Demo onboarding, shared Storage files, feedback confirmation and rollback. Use pilot-launch.slides.",
+      location: "Demo room",
+      starts: "2027-01-05T11:00:00.000Z",
+      ends: "2027-01-05T12:00:00.000Z",
+      all_day: false,
+      invitations: [
+        {
+          email: "mike@maicrobuilt.com",
+          status: "accepted"
+        },
+        {
+          email: "mary@maicrobuilt.com",
+          status: "tentative"
+        },
+        {
+          email: "thanh@maicrobuilt.com",
+          status: "pending"
+        }
+      ]
+    },
+    {
+      owner_email: "mike@maicrobuilt.com",
+      title: "Pilot go/no-go",
+      description: "Decide against the three success measures. Confirm support ownership and preserve the agreed scope.",
+      location: "Team room",
+      starts: "2027-01-06T09:00:00.000Z",
+      ends: "2027-01-06T09:30:00.000Z",
+      all_day: false,
+      invitations: [
+        {
+          email: "chris@maicrobuilt.com",
+          status: "tentative"
+        },
+        {
+          email: "mary@maicrobuilt.com",
+          status: "pending"
+        },
+        {
+          email: "thanh@maicrobuilt.com",
+          status: "accepted"
+        }
+      ]
+    },
+    {
+      owner_email: "mary@maicrobuilt.com",
+      title: "Harbour retrospective",
+      description: "Review customer feedback, spend and delivery. Choose one improvement for the next pilot.",
+      location: "Customer room",
+      starts: "2027-01-07T14:00:00.000Z",
+      ends: "2027-01-07T14:45:00.000Z",
+      all_day: false,
+      invitations: [
+        {
+          email: "mike@maicrobuilt.com",
+          status: "pending"
+        },
+        {
+          email: "chris@maicrobuilt.com",
+          status: "accepted"
+        },
+        {
+          email: "thanh@maicrobuilt.com",
+          status: "tentative"
+        }
+      ]
+    }
+  ],
+  forms: [
+    {
+      name: "harbour-pilot-feedback",
+      owner_email: "mary@maicrobuilt.com",
+      title: "Harbour pilot feedback",
+      description: "Turn the rehearsal and customer check-in into actionable improvements.",
+      definition: {
+        field_definitions: [
+          {
+            id: "role",
+            sequence: 0,
+            text: "Which part did you review?",
+            field_type: "Selection",
+            options: [
+              "Delivery",
+              "Customer experience",
+              "Quality",
+              "Pilot coordination"
+            ],
+            required: true
+          },
+          {
+            id: "confidence",
+            sequence: 1,
+            text: "How confident are you in the pilot? (1-5)",
+            field_type: "Number",
+            min: 1,
+            max: 5,
+            required: true
+          },
+          {
+            id: "keep",
+            sequence: 2,
+            text: "What should we keep?",
+            field_type: "LongText",
+            required: true
+          },
+          {
+            id: "improve",
+            sequence: 3,
+            text: "What should we improve next?",
+            field_type: "LongText",
+            required: true
+          }
+        ],
+        access: {
+          builders: [
+            "mike@maicrobuilt.com",
+            "chris@maicrobuilt.com",
+            "mary@maicrobuilt.com",
+            "thanh@maicrobuilt.com"
+          ],
+          fillers: [
+            "mike@maicrobuilt.com",
+            "chris@maicrobuilt.com",
+            "mary@maicrobuilt.com",
+            "thanh@maicrobuilt.com"
+          ],
+          reviewers: [
+            "mike@maicrobuilt.com",
+            "chris@maicrobuilt.com",
+            "mary@maicrobuilt.com",
+            "thanh@maicrobuilt.com"
+          ],
+          teams: []
+        }
+      },
+      submissions: [
+        {
+          id: "harbour-feedback-mike",
+          email: "mike@maicrobuilt.com",
+          submitted_at: "2027-01-01T14:00:00.000Z",
+          responses: [
+            {
+              field_definition_id: "role",
+              value: "Pilot coordination"
+            },
+            {
+              field_definition_id: "confidence",
+              value: 4
+            },
+            {
+              field_definition_id: "keep",
+              value: "Clear owners and a deliberately small scope."
+            },
+            {
+              field_definition_id: "improve",
+              value: "Make go/no-go evidence easier to scan."
+            }
+          ]
+        },
+        {
+          id: "harbour-feedback-chris",
+          email: "chris@maicrobuilt.com",
+          submitted_at: "2027-01-01T14:10:00.000Z",
+          responses: [
+            {
+              field_definition_id: "role",
+              value: "Delivery"
+            },
+            {
+              field_definition_id: "confidence",
+              value: 4
+            },
+            {
+              field_definition_id: "keep",
+              value: "One project plan and one delivery board."
+            },
+            {
+              field_definition_id: "improve",
+              value: "Finish the feedback confirmation copy."
+            }
+          ]
+        },
+        {
+          id: "harbour-feedback-mary",
+          email: "mary@maicrobuilt.com",
+          submitted_at: "2027-01-01T14:20:00.000Z",
+          responses: [
+            {
+              field_definition_id: "role",
+              value: "Customer experience"
+            },
+            {
+              field_definition_id: "confidence",
+              value: 5
+            },
+            {
+              field_definition_id: "keep",
+              value: "Human support contact and a simple checklist."
+            },
+            {
+              field_definition_id: "improve",
+              value: "Explain the first step in customer language."
+            }
+          ]
+        },
+        {
+          id: "harbour-feedback-thanh",
+          email: "thanh@maicrobuilt.com",
+          submitted_at: "2027-01-01T14:30:00.000Z",
+          responses: [
+            {
+              field_definition_id: "role",
+              value: "Quality"
+            },
+            {
+              field_definition_id: "confidence",
+              value: 3
+            },
+            {
+              field_definition_id: "keep",
+              value: "Evidence-based release blockers."
+            },
+            {
+              field_definition_id: "improve",
+              value: "Run the last mobile regression before launch."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      name: "harbour-readiness-check",
+      owner_email: "thanh@maicrobuilt.com",
+      title: "Harbour readiness check",
+      description: "Each owner records their handoff evidence before go/no-go.",
+      definition: {
+        field_definitions: [
+          {
+            id: "area",
+            sequence: 0,
+            text: "Owned area",
+            field_type: "Selection",
+            options: [
+              "Coordination",
+              "Delivery",
+              "Customer experience",
+              "Quality"
+            ],
+            required: true
+          },
+          {
+            id: "ready",
+            sequence: 1,
+            text: "Readiness",
+            field_type: "Selection",
+            options: [
+              "Ready",
+              "Ready with follow-up",
+              "Blocked"
+            ],
+            required: true
+          },
+          {
+            id: "evidence",
+            sequence: 2,
+            text: "Evidence and next action",
+            field_type: "LongText",
+            required: true
+          }
+        ],
+        access: {
+          builders: [
+            "mike@maicrobuilt.com",
+            "chris@maicrobuilt.com",
+            "mary@maicrobuilt.com",
+            "thanh@maicrobuilt.com"
+          ],
+          fillers: [
+            "mike@maicrobuilt.com",
+            "chris@maicrobuilt.com",
+            "mary@maicrobuilt.com",
+            "thanh@maicrobuilt.com"
+          ],
+          reviewers: [
+            "mike@maicrobuilt.com",
+            "chris@maicrobuilt.com",
+            "mary@maicrobuilt.com",
+            "thanh@maicrobuilt.com"
+          ],
+          teams: []
+        }
+      },
+      submissions: [
+        {
+          id: "harbour-ready-mike",
+          email: "mike@maicrobuilt.com",
+          submitted_at: "2027-01-02T08:00:00.000Z",
+          responses: [
+            {
+              field_definition_id: "area",
+              value: "Coordination"
+            },
+            {
+              field_definition_id: "ready",
+              value: "Ready"
+            },
+            {
+              field_definition_id: "evidence",
+              value: "Scope and success measures agreed in launch brief."
+            }
+          ]
+        },
+        {
+          id: "harbour-ready-chris",
+          email: "chris@maicrobuilt.com",
+          submitted_at: "2027-01-02T08:08:00.000Z",
+          responses: [
+            {
+              field_definition_id: "area",
+              value: "Delivery"
+            },
+            {
+              field_definition_id: "ready",
+              value: "Ready"
+            },
+            {
+              field_definition_id: "evidence",
+              value: "Invite flow complete; rollback owner assigned."
+            }
+          ]
+        },
+        {
+          id: "harbour-ready-mary",
+          email: "mary@maicrobuilt.com",
+          submitted_at: "2027-01-02T08:16:00.000Z",
+          responses: [
+            {
+              field_definition_id: "area",
+              value: "Customer experience"
+            },
+            {
+              field_definition_id: "ready",
+              value: "Ready"
+            },
+            {
+              field_definition_id: "evidence",
+              value: "Launch deck, interviews and support playbook reviewed."
+            }
+          ]
+        },
+        {
+          id: "harbour-ready-thanh",
+          email: "thanh@maicrobuilt.com",
+          submitted_at: "2027-01-02T08:24:00.000Z",
+          responses: [
+            {
+              field_definition_id: "area",
+              value: "Quality"
+            },
+            {
+              field_definition_id: "ready",
+              value: "Ready with follow-up"
+            },
+            {
+              field_definition_id: "evidence",
+              value: "Permission checks passed; final mobile regression assigned."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}) {people team channels messages mail events forms submissions canvases cards} }

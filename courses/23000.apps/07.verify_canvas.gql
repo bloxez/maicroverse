@@ -1,23 +1,17 @@
 #!maicro
 #---
-# title: Verify Canvas Installation
-# description: Confirms the Canvas role and installed modules are present for the unified Apps course.
+# title: Harbour: verify Canvas contracts
+# description: Checks the installed board, workbook and dashboard operation contracts.
 # difficulty: beginner
-# estimated_time: 10s
-# tags: [apps, canvas, verify]
-# intent: test
+# estimated_time: 2m
+# tags: [apps, team, collaboration]
+# intent: setup
 #---
 
-###> STEP 1 — VERIFY CANVAS READINESS
+###> STEP 1 - VERIFY INSTALLED OPERATIONS
 #{
-# ## Confirm the installed extension without requiring app-data permissions
-# Verifies the Canvas role and the three installed module scripts. Reading
-# Canvas boards during setup requires a Canvas user role, so this installation
-# check intentionally avoids user board data.
+# Runs after Canvas seeding. The preparation helper verifies all six operations and the role.
+# Actual board schema/rendering is checked as a team user during the guide exercise.
+# This query deliberately does not pretend that an administrator inbox is a team member inbox.
 #}
-query VerifyCanvas {
-  AuthRoles { name permissions }
-  boardsModule: PrjFile(folder: "modules", path: "canvasBoards.ts")
-  workbooksModule: PrjFile(folder: "modules", path: "canvasWorkbooks.ts")
-  dashboardModule: PrjFile(folder: "modules", path: "canvasDashboard.ts")
-}
+query VerifyCanvasContracts { MaicroSchemaCatalog { queries {name} mutations {name} } AuthRoles {name} }

@@ -1,42 +1,20 @@
 #!maicro
 #---
-# title: Install Canvas From the Unified Extensions Folder
-# description: Runs the parent-linked Canvas extension installer without creating a child Git link.
-# difficulty: intermediate
+# title: Harbour: ensure Canvas and team permissions
+# description: Verifies an existing installation or runs the guarded parent-linked Canvas installer.
+# difficulty: beginner
 # estimated_time: 2m
-# tags: [apps, canvas, extension, setup]
+# tags: [apps, team, collaboration]
 # intent: setup
 #---
 
-###> STEP 1 — ALLOW AN EXISTING INSTALL
+###> STEP 1 - ENSURE CANVAS AND THE LIMITED TEAM ROLE
 #{
-# ## Preserve an existing Canvas installation
-# The Canvas installer is intentionally guarded and may report that existing
-# tables are already present. Continue through that expected conflict so the
-# next course step can verify the installation.
+# Requires Instance administrator access and the parent-linked extension folder under scripts/extensions.
+# A complete installation is reused. A missing installation runs the existing installer and checks its success.
+# Partial or failed installations stop explicitly; no continue-on-error mode is used.
+# Ensures apps_team for Calendar and Forms; canvas_user provides existing Storage, Sheets and Canvas permissions.
+# Repairs only missing required template fields in older course-managed boards; layout and cards stay unchanged.
+# No team member is granted administrator access.
 #}
-mutation CanvasInstallContinueOnError {
-  OnError(continueOnError: true) { success message }
-}
-
-###> STEP 2 — RUN THE PARENT-LINKED EXTENSION INSTALLER
-#{
-# ## Install from `scripts/extensions`
-# Canvas was synced as part of the parent-linked extensions folder, so this
-# step never imports a child Git link into `canvas.extension`.
-#
-# stepinto: scripts/extensions/canvas.extension/install.gql
-#}
-mutation RunCanvasInstaller {
-  DbExecute(path: "scripts/extensions/canvas.extension/install.gql") { success message }
-}
-
-###> STEP 3 — RESTORE NORMAL ERROR HANDLING
-#{
-# ## Return to strict course execution
-# Verification and later Apps setup steps must fail normally if a prerequisite
-# is missing or invalid.
-#}
-mutation CanvasInstallStopOnError {
-  OnError(continueOnError: false) { success message }
-}
+mutation PrepareHarbourApps { appsCoursePrepare }

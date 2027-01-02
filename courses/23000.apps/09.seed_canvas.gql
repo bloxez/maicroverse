@@ -1,0 +1,1443 @@
+#!maicro
+#---
+# title: Harbour: connect delivery and customer experience
+# description: Two valid shared boards with eighteen cards, twelve tasks, eight notes and handoff history.
+# difficulty: beginner
+# estimated_time: 2m
+# tags: [apps, team, collaboration]
+# intent: setup
+#---
+
+###> STEP 1 - SEED TWO CONNECTED BOARDS
+#{
+# Requires Canvas installed and the four SSO team members.
+# Launch Delivery connects scope, release blockers, delivery and approval. Customer Journey connects interviews, onboarding and feedback.
+# Every card has a named owner, evidence, history and a short checklist; tasks and notes make the handoff tangible.
+# Matching records and user edits are preserved on rerun. Template includes the complete frontend contract.
+#}
+mutation SeedHarbourCanvas { AppsDemoSeed(input:{
+  team: "Harbour Launch Team",
+  people: [
+    {
+      name: "Mike",
+      email: "mike@maicrobuilt.com"
+    },
+    {
+      name: "Chris",
+      email: "chris@maicrobuilt.com"
+    },
+    {
+      name: "Mary",
+      email: "mary@maicrobuilt.com"
+    },
+    {
+      name: "Thanh",
+      email: "thanh@maicrobuilt.com"
+    }
+  ],
+  roles: [
+    "apps_team"
+  ],
+  canvases: [
+    {
+      uid: "harbour-launch-delivery",
+      title: "Harbour · Launch Delivery",
+      owner_email: "mike@maicrobuilt.com",
+      description: "Shared Harbour team work connected to Docs, Sheets, Slides, Chat, Mail, Calendar and Forms.",
+      template: {
+        id: "kanban-board",
+        title: "Harbour Kanban",
+        icon: "fa fa-columns",
+        description: "A simple six-stage team workflow with actions, notes and evidence.",
+        documentation_url: "https://app.bloxez.com/docs",
+        defaultCardStatusOptions: [
+          "Review",
+          "Reviewing",
+          "In Progress"
+        ],
+        allowZoneManagement: true,
+        AiSystemPrompt: "Keep Harbour work small and evidence-led. Done means reviewed. Invite failures and permission leaks block release.",
+        zones: [
+          {
+            id: "BACKLOG",
+            templateId: "kanban-board",
+            title: "Backlog",
+            description: "Ideas and evidence not yet committed",
+            tip: "Ideas and evidence not yet committed",
+            icon: "fa fa-lightbulb",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Ideas and evidence not yet committed"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "TODO",
+            templateId: "kanban-board",
+            title: "Todo",
+            description: "Committed work ready to start",
+            tip: "Committed work ready to start",
+            icon: "fa fa-clipboard-list",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Committed work ready to start"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "WIP",
+            templateId: "kanban-board",
+            title: "In progress",
+            description: "Named owners are doing this work",
+            tip: "Named owners are doing this work",
+            icon: "fa fa-gears",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Named owners are doing this work"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "TEST",
+            templateId: "kanban-board",
+            title: "In review",
+            description: "Evidence and acceptance needed",
+            tip: "Evidence and acceptance needed",
+            icon: "fa fa-vial",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Evidence and acceptance needed"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "ISSUES",
+            templateId: "kanban-board",
+            title: "Issues",
+            description: "Problems with an owner and next action",
+            tip: "Problems with an owner and next action",
+            icon: "fa fa-triangle-exclamation",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Problems with an owner and next action"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "DONE",
+            templateId: "kanban-board",
+            title: "Done",
+            description: "Completed and reviewed",
+            tip: "Completed and reviewed",
+            icon: "fa fa-circle-check",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Completed and reviewed"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          }
+        ],
+        views: {
+          default: {
+            id: "default",
+            templateId: "kanban-board",
+            title: "Board",
+            description: "Harbour work by stage"
+          }
+        },
+        rows: [
+          {
+            id: "workflow",
+            templateId: "kanban-board",
+            viewId: "default",
+            title: "Team workflow",
+            sequence: 0,
+            expanded: true
+          }
+        ],
+        rowZones: [
+          {
+            id: "placement-BACKLOG",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "BACKLOG",
+            sequence: 0,
+            width: 2
+          },
+          {
+            id: "placement-TODO",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "TODO",
+            sequence: 1,
+            width: 2
+          },
+          {
+            id: "placement-WIP",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "WIP",
+            sequence: 2,
+            width: 2
+          },
+          {
+            id: "placement-TEST",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "TEST",
+            sequence: 3,
+            width: 2
+          },
+          {
+            id: "placement-ISSUES",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "ISSUES",
+            sequence: 4,
+            width: 2
+          },
+          {
+            id: "placement-DONE",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "DONE",
+            sequence: 5,
+            width: 2
+          }
+        ]
+      },
+      cards: [
+        {
+          uid: "scope",
+          title: "Agree narrow pilot scope",
+          assignee_email: "mike@maicrobuilt.com",
+          zone_id: "DONE",
+          description: "12 customers, 10 onboardings, no critical issues. Evidence: launch-brief.md and decision-log.md.",
+          sequence: 0,
+          status: "Review",
+          priority: "Medium",
+          tags: [
+            "mike",
+            "reviewed"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:00:00.000Z",
+              who: "Mike",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:00:00.000Z",
+              who: "Mike",
+              what: "Reviewed and accepted by the team"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-scope-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "scope-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "scope-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "invite",
+          title: "Complete invite flow",
+          assignee_email: "chris@maicrobuilt.com",
+          zone_id: "DONE",
+          description: "End-to-end invite flow is ready. QA-101 passed with Thanh.",
+          sequence: 1,
+          status: "Review",
+          priority: "Medium",
+          tags: [
+            "chris",
+            "reviewed"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:01:00.000Z",
+              who: "Chris",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:01:00.000Z",
+              who: "Chris",
+              what: "Reviewed and accepted by the team"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-invite-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "invite-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "invite-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "permissions",
+          title: "Verify permission boundary",
+          assignee_email: "thanh@maicrobuilt.com",
+          zone_id: "DONE",
+          description: "No cross-team data. Release blocker check is complete.",
+          sequence: 2,
+          status: "Review",
+          priority: "Medium",
+          tags: [
+            "thanh",
+            "reviewed"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:02:00.000Z",
+              who: "Thanh",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:02:00.000Z",
+              who: "Thanh",
+              what: "Reviewed and accepted by the team"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-permissions-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "permissions-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "permissions-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "copy",
+          title: "Review onboarding copy",
+          assignee_email: "mary@maicrobuilt.com",
+          zone_id: "DONE",
+          description: "Use choose your Instance. Mary and Chris agreed this in their direct conversation.",
+          sequence: 3,
+          status: "Review",
+          priority: "Medium",
+          tags: [
+            "mary",
+            "reviewed"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:03:00.000Z",
+              who: "Mary",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:03:00.000Z",
+              who: "Mary",
+              what: "Reviewed and accepted by the team"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-copy-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "copy-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "copy-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "reporting",
+          title: "Review reporting summary",
+          assignee_email: "chris@maicrobuilt.com",
+          zone_id: "TEST",
+          description: "Compare reporting with project plan, budget and pilot roster.",
+          sequence: 4,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "chris",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:04:00.000Z",
+              who: "Chris",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:04:00.000Z",
+              who: "Chris",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-reporting-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "reporting-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "reporting-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "confirmation",
+          title: "Clarify feedback confirmation",
+          assignee_email: "chris@maicrobuilt.com",
+          zone_id: "WIP",
+          description: "Use Mary copy: Thanks, your feedback is saved for the team. QA-104 needs regression.",
+          sequence: 5,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "chris",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:05:00.000Z",
+              who: "Chris",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:05:00.000Z",
+              who: "Chris",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-confirmation-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "confirmation-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "confirmation-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "mobile",
+          title: "Run final mobile regression",
+          assignee_email: "thanh@maicrobuilt.com",
+          zone_id: "TODO",
+          description: "Check the revised feedback confirmation and narrow-screen checklist.",
+          sequence: 6,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "thanh",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:06:00.000Z",
+              who: "Thanh",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:06:00.000Z",
+              who: "Thanh",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-mobile-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "mobile-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "mobile-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "rollback",
+          title: "Demonstrate rollback",
+          assignee_email: "chris@maicrobuilt.com",
+          zone_id: "TODO",
+          description: "Chris owns the rollout switch. Show the rollback at Calendar rehearsal.",
+          sequence: 7,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "chris",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:07:00.000Z",
+              who: "Chris",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:07:00.000Z",
+              who: "Chris",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-rollback-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "rollback-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "rollback-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "approval",
+          title: "Record go/no-go evidence",
+          assignee_email: "mike@maicrobuilt.com",
+          zone_id: "TODO",
+          description: "Bring launch deck, quality tracker and readiness form. Record the approval in Mail.",
+          sequence: 8,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "mike",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:08:00.000Z",
+              who: "Mike",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:08:00.000Z",
+              who: "Mike",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-approval-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "approval-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "approval-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "export",
+          title: "Defer export until evidence",
+          assignee_email: "mike@maicrobuilt.com",
+          zone_id: "BACKLOG",
+          description: "Explicitly out of pilot scope. Revisit after customer evidence; do not expand this week.",
+          sequence: 9,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "mike",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:09:00.000Z",
+              who: "Mike",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:09:00.000Z",
+              who: "Mike",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-export-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "export-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "export-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "error-copy",
+          title: "Improve invitation error wording",
+          assignee_email: "mary@maicrobuilt.com",
+          zone_id: "ISSUES",
+          description: "The failure message is confusing. Keep the change small and preserve the flow.",
+          sequence: 10,
+          status: "In Progress",
+          priority: "High",
+          tags: [
+            "mary",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:10:00.000Z",
+              who: "Mary",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:10:00.000Z",
+              who: "Mary",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-error-copy-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "error-copy-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "error-copy-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "retro",
+          title: "Choose next pilot improvement",
+          assignee_email: "mary@maicrobuilt.com",
+          zone_id: "BACKLOG",
+          description: "Use customer feedback and retrospective evidence, not a feature wishlist.",
+          sequence: 11,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "mary",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:11:00.000Z",
+              who: "Mary",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:11:00.000Z",
+              who: "Mary",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-launch-delivery-retro-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "retro-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "retro-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      tasks: [
+        {
+          uid: "task-scope",
+          card_uid: "scope",
+          title: "Next action: Agree narrow pilot scope",
+          description: "12 customers, 10 onboardings, no critical issues. Evidence: launch-brief.md and decision-log.md.",
+          assignee: "Mike",
+          due_date: "2027-01-04T16:00:00.000Z",
+          priority: 2,
+          status: "completed"
+        },
+        {
+          uid: "task-invite",
+          card_uid: "invite",
+          title: "Next action: Complete invite flow",
+          description: "End-to-end invite flow is ready. QA-101 passed with Thanh.",
+          assignee: "Chris",
+          due_date: "2027-01-04T16:01:00.000Z",
+          priority: 2,
+          status: "completed"
+        },
+        {
+          uid: "task-permissions",
+          card_uid: "permissions",
+          title: "Next action: Verify permission boundary",
+          description: "No cross-team data. Release blocker check is complete.",
+          assignee: "Thanh",
+          due_date: "2027-01-04T16:02:00.000Z",
+          priority: 2,
+          status: "completed"
+        },
+        {
+          uid: "task-copy",
+          card_uid: "copy",
+          title: "Next action: Review onboarding copy",
+          description: "Use choose your Instance. Mary and Chris agreed this in their direct conversation.",
+          assignee: "Mary",
+          due_date: "2027-01-04T16:03:00.000Z",
+          priority: 2,
+          status: "completed"
+        },
+        {
+          uid: "task-reporting",
+          card_uid: "reporting",
+          title: "Next action: Review reporting summary",
+          description: "Compare reporting with project plan, budget and pilot roster.",
+          assignee: "Chris",
+          due_date: "2027-01-04T16:04:00.000Z",
+          priority: 2,
+          status: "open"
+        },
+        {
+          uid: "task-confirmation",
+          card_uid: "confirmation",
+          title: "Next action: Clarify feedback confirmation",
+          description: "Use Mary copy: Thanks, your feedback is saved for the team. QA-104 needs regression.",
+          assignee: "Chris",
+          due_date: "2027-01-04T16:05:00.000Z",
+          priority: 2,
+          status: "in-progress"
+        },
+        {
+          uid: "task-mobile",
+          card_uid: "mobile",
+          title: "Next action: Run final mobile regression",
+          description: "Check the revised feedback confirmation and narrow-screen checklist.",
+          assignee: "Thanh",
+          due_date: "2027-01-04T16:06:00.000Z",
+          priority: 2,
+          status: "open"
+        },
+        {
+          uid: "task-rollback",
+          card_uid: "rollback",
+          title: "Next action: Demonstrate rollback",
+          description: "Chris owns the rollout switch. Show the rollback at Calendar rehearsal.",
+          assignee: "Chris",
+          due_date: "2027-01-04T16:07:00.000Z",
+          priority: 2,
+          status: "open"
+        }
+      ],
+      notes: [
+        {
+          uid: "note-scope",
+          card_uid: "scope",
+          title: "Team handoff: Agree narrow pilot scope",
+          author: "Mike",
+          description: "## Evidence and next action\n\n12 customers, 10 onboardings, no critical issues. Evidence: launch-brief.md and decision-log.md.\n\nDiscussed in #team-room. Reviewed; keep the evidence available."
+        },
+        {
+          uid: "note-invite",
+          card_uid: "invite",
+          title: "Team handoff: Complete invite flow",
+          author: "Chris",
+          description: "## Evidence and next action\n\nEnd-to-end invite flow is ready. QA-101 passed with Thanh.\n\nDiscussed in #team-room. Reviewed; keep the evidence available."
+        },
+        {
+          uid: "note-permissions",
+          card_uid: "permissions",
+          title: "Team handoff: Verify permission boundary",
+          author: "Thanh",
+          description: "## Evidence and next action\n\nNo cross-team data. Release blocker check is complete.\n\nDiscussed in #team-room. Reviewed; keep the evidence available."
+        },
+        {
+          uid: "note-copy",
+          card_uid: "copy",
+          title: "Team handoff: Review onboarding copy",
+          author: "Mary",
+          description: "## Evidence and next action\n\nUse choose your Instance. Mary and Chris agreed this in their direct conversation.\n\nDiscussed in #team-room. Reviewed; keep the evidence available."
+        }
+      ]
+    },
+    {
+      uid: "harbour-customer-journey",
+      title: "Harbour · Customer Journey",
+      owner_email: "mike@maicrobuilt.com",
+      description: "Shared Harbour team work connected to Docs, Sheets, Slides, Chat, Mail, Calendar and Forms.",
+      template: {
+        id: "kanban-board",
+        title: "Harbour Kanban",
+        icon: "fa fa-columns",
+        description: "A simple six-stage team workflow with actions, notes and evidence.",
+        documentation_url: "https://app.bloxez.com/docs",
+        defaultCardStatusOptions: [
+          "Review",
+          "Reviewing",
+          "In Progress"
+        ],
+        allowZoneManagement: true,
+        AiSystemPrompt: "Keep Harbour work small and evidence-led. Done means reviewed. Invite failures and permission leaks block release.",
+        zones: [
+          {
+            id: "BACKLOG",
+            templateId: "kanban-board",
+            title: "Backlog",
+            description: "Ideas and evidence not yet committed",
+            tip: "Ideas and evidence not yet committed",
+            icon: "fa fa-lightbulb",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Ideas and evidence not yet committed"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "TODO",
+            templateId: "kanban-board",
+            title: "Todo",
+            description: "Committed work ready to start",
+            tip: "Committed work ready to start",
+            icon: "fa fa-clipboard-list",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Committed work ready to start"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "WIP",
+            templateId: "kanban-board",
+            title: "In progress",
+            description: "Named owners are doing this work",
+            tip: "Named owners are doing this work",
+            icon: "fa fa-gears",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Named owners are doing this work"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "TEST",
+            templateId: "kanban-board",
+            title: "In review",
+            description: "Evidence and acceptance needed",
+            tip: "Evidence and acceptance needed",
+            icon: "fa fa-vial",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Evidence and acceptance needed"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "ISSUES",
+            templateId: "kanban-board",
+            title: "Issues",
+            description: "Problems with an owner and next action",
+            tip: "Problems with an owner and next action",
+            icon: "fa fa-triangle-exclamation",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Problems with an owner and next action"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          },
+          {
+            id: "DONE",
+            templateId: "kanban-board",
+            title: "Done",
+            description: "Completed and reviewed",
+            tip: "Completed and reviewed",
+            icon: "fa fa-circle-check",
+            documentation_url: "https://app.bloxez.com/docs",
+            methodology: {
+              methodology: "Kanban",
+              instructions: "Completed and reviewed"
+            },
+            singleCard: false,
+            allowedSubItems: [
+              "tasks",
+              "notes",
+              "features",
+              "tags"
+            ]
+          }
+        ],
+        views: {
+          default: {
+            id: "default",
+            templateId: "kanban-board",
+            title: "Board",
+            description: "Harbour work by stage"
+          }
+        },
+        rows: [
+          {
+            id: "workflow",
+            templateId: "kanban-board",
+            viewId: "default",
+            title: "Team workflow",
+            sequence: 0,
+            expanded: true
+          }
+        ],
+        rowZones: [
+          {
+            id: "placement-BACKLOG",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "BACKLOG",
+            sequence: 0,
+            width: 2
+          },
+          {
+            id: "placement-TODO",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "TODO",
+            sequence: 1,
+            width: 2
+          },
+          {
+            id: "placement-WIP",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "WIP",
+            sequence: 2,
+            width: 2
+          },
+          {
+            id: "placement-TEST",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "TEST",
+            sequence: 3,
+            width: 2
+          },
+          {
+            id: "placement-ISSUES",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "ISSUES",
+            sequence: 4,
+            width: 2
+          },
+          {
+            id: "placement-DONE",
+            templateId: "kanban-board",
+            rowId: "workflow",
+            zoneId: "DONE",
+            sequence: 5,
+            width: 2
+          }
+        ]
+      },
+      cards: [
+        {
+          uid: "interviews",
+          title: "Synthesize six interviews",
+          assignee_email: "mary@maicrobuilt.com",
+          zone_id: "DONE",
+          description: "Customers want a clear next step, returnable checklist and human contact. See customer-interviews.md.",
+          sequence: 0,
+          status: "Review",
+          priority: "Medium",
+          tags: [
+            "mary",
+            "reviewed"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:00:00.000Z",
+              who: "Mary",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:00:00.000Z",
+              who: "Mary",
+              what: "Reviewed and accepted by the team"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-customer-journey-interviews-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "interviews-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "interviews-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "contact",
+          title: "Name the support contact",
+          assignee_email: "mary@maicrobuilt.com",
+          zone_id: "DONE",
+          description: "Mary handles customer questions; Thanh triages reproducible issues.",
+          sequence: 1,
+          status: "Review",
+          priority: "Medium",
+          tags: [
+            "mary",
+            "reviewed"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:01:00.000Z",
+              who: "Mary",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:01:00.000Z",
+              who: "Mary",
+              what: "Reviewed and accepted by the team"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-customer-journey-contact-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "contact-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "contact-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "check-in",
+          title: "Facilitate customer check-in",
+          assignee_email: "mary@maicrobuilt.com",
+          zone_id: "TODO",
+          description: "Use customer-check-in.md. Observe before guiding the customer.",
+          sequence: 2,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "mary",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:02:00.000Z",
+              who: "Mary",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:02:00.000Z",
+              who: "Mary",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-customer-journey-check-in-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "check-in-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "check-in-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "return",
+          title: "Help customers return after interruption",
+          assignee_email: "chris@maicrobuilt.com",
+          zone_id: "WIP",
+          description: "Five interviewees wanted a checklist they could return to. Keep progress visible.",
+          sequence: 3,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "chris",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:03:00.000Z",
+              who: "Chris",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:03:00.000Z",
+              who: "Chris",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-customer-journey-return-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "return-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "return-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "trust",
+          title: "Confirm feedback was saved",
+          assignee_email: "thanh@maicrobuilt.com",
+          zone_id: "TEST",
+          description: "The record is saved; trust depends on the confirmation copy. Verify QA-104.",
+          sequence: 4,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "thanh",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:04:00.000Z",
+              who: "Thanh",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:04:00.000Z",
+              who: "Thanh",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-customer-journey-trust-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "trust-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "trust-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          uid: "themes",
+          title: "Review feedback themes",
+          assignee_email: "mike@maicrobuilt.com",
+          zone_id: "TODO",
+          description: "Compare internal rehearsal comments and customer responses before expanding scope.",
+          sequence: 5,
+          status: "In Progress",
+          priority: "Medium",
+          tags: [
+            "mike",
+            "pilot"
+          ],
+          history: [
+            {
+              when: "2026-12-30T09:05:00.000Z",
+              who: "Mike",
+              what: "Created with a named owner and evidence link"
+            },
+            {
+              when: "2027-01-01T14:05:00.000Z",
+              who: "Mike",
+              what: "Updated next action at team stand-up"
+            }
+          ],
+          checklists: [
+            {
+              id: "harbour-customer-journey-themes-checks",
+              title: "Handoff evidence",
+              items: [
+                {
+                  id: "themes-owner",
+                  title: "Named owner agreed",
+                  completed: true
+                },
+                {
+                  id: "themes-review",
+                  title: "Evidence reviewed by another team member",
+                  completed: false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      tasks: [
+        {
+          uid: "task-interviews",
+          card_uid: "interviews",
+          title: "Next action: Synthesize six interviews",
+          description: "Customers want a clear next step, returnable checklist and human contact. See customer-interviews.md.",
+          assignee: "Mary",
+          due_date: "2027-01-04T16:00:00.000Z",
+          priority: 2,
+          status: "completed"
+        },
+        {
+          uid: "task-contact",
+          card_uid: "contact",
+          title: "Next action: Name the support contact",
+          description: "Mary handles customer questions; Thanh triages reproducible issues.",
+          assignee: "Mary",
+          due_date: "2027-01-04T16:01:00.000Z",
+          priority: 2,
+          status: "completed"
+        },
+        {
+          uid: "task-check-in",
+          card_uid: "check-in",
+          title: "Next action: Facilitate customer check-in",
+          description: "Use customer-check-in.md. Observe before guiding the customer.",
+          assignee: "Mary",
+          due_date: "2027-01-04T16:02:00.000Z",
+          priority: 2,
+          status: "open"
+        },
+        {
+          uid: "task-return",
+          card_uid: "return",
+          title: "Next action: Help customers return after interruption",
+          description: "Five interviewees wanted a checklist they could return to. Keep progress visible.",
+          assignee: "Chris",
+          due_date: "2027-01-04T16:03:00.000Z",
+          priority: 2,
+          status: "in-progress"
+        }
+      ],
+      notes: [
+        {
+          uid: "note-interviews",
+          card_uid: "interviews",
+          title: "Team handoff: Synthesize six interviews",
+          author: "Mary",
+          description: "## Evidence and next action\n\nCustomers want a clear next step, returnable checklist and human contact. See customer-interviews.md.\n\nDiscussed in #team-room. Reviewed; keep the evidence available."
+        },
+        {
+          uid: "note-contact",
+          card_uid: "contact",
+          title: "Team handoff: Name the support contact",
+          author: "Mary",
+          description: "## Evidence and next action\n\nMary handles customer questions; Thanh triages reproducible issues.\n\nDiscussed in #team-room. Reviewed; keep the evidence available."
+        },
+        {
+          uid: "note-check-in",
+          card_uid: "check-in",
+          title: "Team handoff: Facilitate customer check-in",
+          author: "Mary",
+          description: "## Evidence and next action\n\nUse customer-check-in.md. Observe before guiding the customer.\n\nDiscussed in #team-room. The owner will bring an update to the Calendar review."
+        },
+        {
+          uid: "note-return",
+          card_uid: "return",
+          title: "Team handoff: Help customers return after interruption",
+          author: "Chris",
+          description: "## Evidence and next action\n\nFive interviewees wanted a checklist they could return to. Keep progress visible.\n\nDiscussed in #team-room. The owner will bring an update to the Calendar review."
+        }
+      ]
+    }
+  ]
+}) {people team canvases cards} }

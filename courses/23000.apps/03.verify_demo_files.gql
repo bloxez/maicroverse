@@ -1,27 +1,18 @@
 #!maicro
 #---
-# title: Verify the Unified Apps Demo
-# description: Confirms the People, Chat, Mail, Calendar, Forms, Sheets and file data created by the Apps course.
+# title: Harbour: verify the complete course dataset
+# description: Fails if the four people, shared files, workbooks, forms or Canvas activity are incomplete.
 # difficulty: beginner
-# estimated_time: 15s
-# tags: [apps, verify]
-# intent: test
+# estimated_time: 2m
+# tags: [apps, team, collaboration]
+# intent: setup
 #---
 
-###> STEP 1 — VERIFY THE APPS DATASET
+###> STEP 1 - VERIFY MEASURABLE COURSE OUTPUT
 #{
-# ## Check the complete collaboration story
-# Verifies each Apps surface that is seeded by this course and confirms the
-# shared readme exists in `/maicroverse/apps`. Canvas availability is checked
-# separately by `07.verify_canvas.gql`, so user board permissions do not block
-# the Apps data check.
+# Run after every setup step. The helper asserts the named team, four channels, two forms, four Sheets, six Docs and three Slides decks.
+# It checks two named boards with at least eighteen cards, twelve tasks and eight notes.
+# Personal Mail and direct Chat are checked as each signed-in user, not from the administrator session.
+# A missing resource throws an explicit error rather than producing a reassuring empty list.
 #}
-query VerifyApps {
-  People { name email teams roles }
-  AppChatChannels { name description joined }
-  AppMailCounts { inbox sent unread }
-  CalendarEvents { title invitations { email status } }
-  FormDefinitions { name title }
-  Sheets { name path }
-  File(path: "/maicroverse/apps/README.md") { metadata { id path } }
-}
+query VerifyHarbourDataset { appsCourseVerify }
