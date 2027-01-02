@@ -11,7 +11,11 @@
 
 ###> RESET TARGET TASKS
 mutation ResetDefaultAiTasks {
-  removeAudioTranscriptionDocumentType: DocumentTypeDelete(key: "audio_transcription", failIfNotFound: false) {
+  removeLegacyAudioDocumentType: DocumentTypeDelete(key: "audio_transcription", failIfNotFound: false) {
+    success
+    message
+  }
+  removeSpokenAudioDocumentType: DocumentTypeDelete(key: "spoken_audio", failIfNotFound: false) {
     success
     message
   }
@@ -159,12 +163,12 @@ mutation CreateTranscribeAudioTask {
   }
 }
 
-###> CREATE audio_transcription document type
-mutation CreateAudioTranscriptionDocumentType {
+###> CREATE spoken_audio document type
+mutation CreateSpokenAudioDocumentType {
   DocumentTypeAdd(
-    key: "audio_transcription"
+    key: "spoken_audio"
     documentType: {
-      tags: ["audio", "transcription", "speech_to_text"]
+      tags: ["audio", "speech", "spoken"]
       ai_task: "transcribe_audio"
     }
   ) {

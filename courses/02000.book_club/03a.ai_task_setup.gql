@@ -13,9 +13,14 @@
 #"
 # We start by removing these named tasks if they already exist.
 # That makes this task setup predictable and safe to run again.
+# Existing files using the old audio_transcription type must be reassigned to spoken_audio.
 #"
 mutation ResetDefaultAiTasks {
-  removeAudioTranscriptionDocumentType: DocumentTypeDelete(key: "audio_transcription", failIfNotFound: false) {
+  removeLegacyAudioDocumentType: DocumentTypeDelete(key: "audio_transcription", failIfNotFound: false) {
+    success
+    message
+  }
+  removeSpokenAudioDocumentType: DocumentTypeDelete(key: "spoken_audio", failIfNotFound: false) {
     success
     message
   }
@@ -187,16 +192,16 @@ mutation CreateTranscribeAudioTask {
   }
 }
 
-###> CREATE audio_transcription document type
+###> CREATE spoken_audio document type
 #"
 # Finally, we connect the audio document type to the transcription task.
 # Now the platform has a clear route for handling audio files.
 #"
-mutation CreateAudioTranscriptionDocumentType {
+mutation CreateSpokenAudioDocumentType {
   DocumentTypeAdd(
-    key: "audio_transcription"
+    key: "spoken_audio"
     documentType: {
-      tags: ["audio", "transcription", "speech_to_text"]
+      tags: ["audio", "speech", "spoken"]
       ai_task: "transcribe_audio"
     }
   ) {

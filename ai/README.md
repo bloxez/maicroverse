@@ -22,9 +22,9 @@ Skills are instance project scripts, not local files in the agent's environment.
 
 ## Optional task setup
 
-`ai/default_tasks.gql` is an optional, **destructive to matching definitions** setup script. Its first step deletes the listed AI task keys and the `audio_transcription` document type, then recreates them. Running it can replace customizations and it is not automatically executed for new instances. Review the entire script and the current definitions, get explicit approval before replacing them, and confirm the referenced models and provider configuration exist.
+`ai/default_tasks.gql` is an optional, **destructive to matching definitions** setup script. Its first step deletes the listed AI task keys and the `spoken_audio` and legacy `audio_transcription` document types, then recreates `spoken_audio`. Existing files using `audio_transcription` must be reassigned to `spoken_audio`. Running it can replace customizations and it is not automatically executed for new instances. Review the entire script and the current definitions, get explicit approval before replacing them, and confirm the referenced models and provider configuration exist.
 
-To run the reviewed script, use the IDE script runner or `DbExecute(path: "ai/default_tasks.gql")` and inspect `success`, `status`, `message`, `error` and `result`. It creates `describe_image`, `embed_text`, `json_extraction`, `ocr_markdown`, `text_json` and `transcribe_audio`, plus the `audio_transcription` document type. Its delete-then-create behavior is repeatable but does not preserve changes to those keys.
+To run the reviewed script, use the IDE script runner or `DbExecute(path: "ai/default_tasks.gql")` and inspect `success`, `status`, `message`, `error` and `result`. It creates `describe_image`, `embed_text`, `json_extraction`, `ocr_markdown`, `text_json` and `transcribe_audio`, plus the `spoken_audio` document type. Its delete-then-create behavior is repeatable but does not preserve changes to those keys.
 
 The `scripts/courses/00100.ai_model_setup` course is a separate, optional setup path for example models and tasks. Read its instance README and scripts first; its `MaiqlEnsureDefinitions` setup adds missing definitions rather than replacing existing keys. Provider secrets and model availability still need separate configuration.
 
