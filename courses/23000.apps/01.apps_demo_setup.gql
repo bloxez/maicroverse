@@ -1,0 +1,81 @@
+#!maicro
+#---
+# title: mAIcro Apps Unified Course Setup
+# description: Installs Canvas and creates one repeatable Apps, Sheets and Canvas demonstration.
+# difficulty: intermediate
+# estimated_time: 3m
+# tags: [apps, sheets, canvas, demo]
+# intent: setup
+#---
+
+###> STEP 1 — INSTALL CANVAS
+#{
+# ## Make Canvas available in this Instance
+# Runs the Canvas installer before any course data is created. Existing
+# Canvas data is retained, so this step is safe to run again.
+#
+# stepinto: scripts/courses/23000.apps/06.install_canvas.gql
+#}
+mutation Step1_InstallCanvas {
+  DbExecute(path: "scripts/courses/23000.apps/06.install_canvas.gql") { success message }
+}
+
+###> STEP 2 — FETCH APPS DEMO FILES
+#{
+# ## Load shared Docs, Slides and sample files
+# Downloads the repository-owned Apps demo content into `/maicroverse/apps`.
+# Only matching course paths are refreshed; unrelated files are retained.
+#
+# stepinto: scripts/courses/23000.apps/02.fetch_demo_files.gql
+#}
+mutation Step2_FetchFiles {
+  DbExecute(path: "scripts/courses/23000.apps/02.fetch_demo_files.gql") { success message }
+}
+
+###> STEP 3 — SEED THE COLLABORATION STORY
+#{
+# ## Build the Northstar team activity
+# Creates repeatable People, Chat, Mail, Calendar and Forms data for the same
+# demonstration team. Requires an Instance admin context.
+#
+# stepinto: scripts/courses/23000.apps/04.seed_collaboration.gql
+#}
+mutation Step3_SeedCollaboration {
+  DbExecute(path: "scripts/courses/23000.apps/04.seed_collaboration.gql") { success message }
+}
+
+###> STEP 4 — CREATE DEMO SHEETS
+#{
+# ## Create editable workbook examples
+# Resets the named project, budget and support workbooks to the course baseline.
+# Learners can use these examples to explore formulas, choices and shared data.
+#
+# stepinto: scripts/courses/23000.apps/05.seed_sheets.gql
+#}
+mutation Step4_SeedSheets {
+  DbExecute(path: "scripts/courses/23000.apps/05.seed_sheets.gql") { success message }
+}
+
+###> STEP 5 — VERIFY CANVAS
+#{
+# ## Confirm Canvas readiness
+# Checks the Canvas role, modules and board/workbook/dashboard operations before
+# the learner opens the app.
+#
+# stepinto: scripts/courses/23000.apps/07.verify_canvas.gql
+#}
+mutation Step5_VerifyCanvas {
+  DbExecute(path: "scripts/courses/23000.apps/07.verify_canvas.gql") { success message }
+}
+
+###> STEP 6 — VERIFY THE APPS DEMO
+#{
+# ## Confirm the unified dataset
+# Verifies the shared files, collaboration history, Sheets workbooks and Canvas
+# installation. Any missing prerequisite stops the setup with an explicit error.
+#
+# stepinto: scripts/courses/23000.apps/03.verify_demo_files.gql
+#}
+mutation Step6_VerifyApps {
+  DbExecute(path: "scripts/courses/23000.apps/03.verify_demo_files.gql") { success message }
+}

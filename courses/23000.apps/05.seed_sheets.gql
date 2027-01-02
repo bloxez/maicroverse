@@ -1,0 +1,11 @@
+#!maicro
+#---
+# title: Seed Apps Sheets
+# description: Creates useful project and support workbooks.
+# difficulty: beginner
+# estimated_time: 20s
+# tags: [apps, sheets]
+# intent: setup
+#---
+###> CREATE SHEETS
+mutation SeedSheets { project:SheetCreate(name:"northstar-project-plan",folder:"/maicroverse/apps/sheets",description:"Northstar project plan",replace:true,columns:[{name:"Phase",type:"text"},{name:"Owner",type:"text"},{name:"Status",type:"choice",choices:["Complete","In progress","Not started"]},{name:"Effort",type:"number"}],rows:[{Phase:"Discovery",Owner:"Alex",Status:"Complete",Effort:5},{Phase:"Prototype",Owner:"Sam",Status:"In progress",Effort:10},{Phase:"Review",Owner:"Jordan",Status:"Not started",Effort:3}]){id path} support:SheetCreate(name:"northstar-support-tracker",folder:"/maicroverse/apps/sheets",description:"Northstar support queue",replace:true,columns:[{name:"Ticket",type:"text"},{name:"Priority",type:"choice",choices:["Low","Medium","High"]},{name:"Owner",type:"text"},{name:"Status",type:"choice",choices:["Open","In progress","Resolved"]}],rows:[{Ticket:"SUP-101",Priority:"High",Owner:"Alex",Status:"Open"},{Ticket:"SUP-102",Priority:"Medium",Owner:"Sam",Status:"In progress"}]){id path} }

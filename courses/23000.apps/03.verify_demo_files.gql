@@ -1,0 +1,27 @@
+#!maicro
+#---
+# title: Verify the Unified Apps Demo
+# description: Confirms the People, Chat, Mail, Calendar, Forms, Sheets and file data created by the Apps course.
+# difficulty: beginner
+# estimated_time: 15s
+# tags: [apps, verify]
+# intent: test
+#---
+
+###> STEP 1 — VERIFY THE APPS DATASET
+#{
+# ## Check the complete collaboration story
+# Verifies each Apps surface that is seeded by this course and confirms the
+# shared readme exists in `/maicroverse/apps`. Canvas availability is checked
+# separately by `07.verify_canvas.gql`, so user board permissions do not block
+# the Apps data check.
+#}
+query VerifyApps {
+  People { name email teams roles }
+  AppChatChannels { name description joined }
+  AppMailCounts { inbox sent unread }
+  CalendarEvents { title invitations { email status } }
+  FormDefinitions { name title }
+  Sheets { name path }
+  File(path: "/maicroverse/apps/README.md") { metadata { id path } }
+}

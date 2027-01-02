@@ -1,0 +1,42 @@
+#!maicro
+#---
+# title: Install Canvas From the Unified Extensions Folder
+# description: Runs the parent-linked Canvas extension installer without creating a child Git link.
+# difficulty: intermediate
+# estimated_time: 2m
+# tags: [apps, canvas, extension, setup]
+# intent: setup
+#---
+
+###> STEP 1 — ALLOW AN EXISTING INSTALL
+#{
+# ## Preserve an existing Canvas installation
+# The Canvas installer is intentionally guarded and may report that existing
+# tables are already present. Continue through that expected conflict so the
+# next course step can verify the installation.
+#}
+mutation CanvasInstallContinueOnError {
+  OnError(continueOnError: true) { success message }
+}
+
+###> STEP 2 — RUN THE PARENT-LINKED EXTENSION INSTALLER
+#{
+# ## Install from `scripts/extensions`
+# Canvas was synced as part of the parent-linked extensions folder, so this
+# step never imports a child Git link into `canvas.extension`.
+#
+# stepinto: scripts/extensions/canvas.extension/install.gql
+#}
+mutation RunCanvasInstaller {
+  DbExecute(path: "scripts/extensions/canvas.extension/install.gql") { success message }
+}
+
+###> STEP 3 — RESTORE NORMAL ERROR HANDLING
+#{
+# ## Return to strict course execution
+# Verification and later Apps setup steps must fail normally if a prerequisite
+# is missing or invalid.
+#}
+mutation CanvasInstallStopOnError {
+  OnError(continueOnError: false) { success message }
+}

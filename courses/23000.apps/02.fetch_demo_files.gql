@@ -1,0 +1,15 @@
+#!maicro
+#---
+# title: Fetch Apps Demo Files
+# description: Pulls repository app files when published, while preserving an existing local demo set.
+# difficulty: beginner
+# estimated_time: 20s
+# tags: [apps, files]
+# intent: setup
+#---
+###> CONTINUE IF REPOSITORY NOT YET PUBLISHED
+mutation AllowFetchFallback { OnError(continueOnError: true) { success message } }
+###> FETCH APPS FILES
+mutation FetchApps { FolderFetchFromUrl(url:"https://github.com/bloxez/maicroverse/tree/main/file_storage/apps",path:"maicroverse/apps",overwrite:true){path file_size content_type} }
+###> RESTORE NORMAL ERRORS
+mutation StrictAfterFetch { OnError(continueOnError: false) { success message } }

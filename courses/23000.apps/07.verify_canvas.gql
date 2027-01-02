@@ -1,0 +1,23 @@
+#!maicro
+#---
+# title: Verify Canvas Installation
+# description: Confirms the Canvas role and installed modules are present for the unified Apps course.
+# difficulty: beginner
+# estimated_time: 10s
+# tags: [apps, canvas, verify]
+# intent: test
+#---
+
+###> STEP 1 — VERIFY CANVAS READINESS
+#{
+# ## Confirm the installed extension without requiring app-data permissions
+# Verifies the Canvas role and the three installed module scripts. Reading
+# Canvas boards during setup requires a Canvas user role, so this installation
+# check intentionally avoids user board data.
+#}
+query VerifyCanvas {
+  AuthRoles { name permissions }
+  boardsModule: PrjFile(folder: "modules", path: "canvasBoards.ts")
+  workbooksModule: PrjFile(folder: "modules", path: "canvasWorkbooks.ts")
+  dashboardModule: PrjFile(folder: "modules", path: "canvasDashboard.ts")
+}

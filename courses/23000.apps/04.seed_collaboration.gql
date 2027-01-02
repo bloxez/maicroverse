@@ -1,0 +1,14 @@
+#!maicro
+#---
+# title: Seed Apps Busy Team
+# description: Admin-only repeatable Northstar team scenario across all Apps.
+# difficulty: intermediate
+# estimated_time: 30s
+# tags: [apps, collaboration, seed]
+# intent: setup
+#---
+###> SEED TEAM STORY
+#{
+# Links the existing SSO demo accounts and creates the connected cross-app story.
+#}
+mutation SeedApps { AppsDemoSeed(input:{scenario:"northstar"}){people team channels messages mail events forms submissions canvases cards} }
